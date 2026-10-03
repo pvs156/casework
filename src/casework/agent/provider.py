@@ -242,11 +242,11 @@ class FakeProvider:
         credit_state = "proposed" if credit_ok else "none"
         refund_state = "proposed" if dup else "none"
         draft = render_message(facts, view.get("customer_name", ""), credit=credit_state, refund=refund_state)
-        if actions or asks_message:
+        if asks_message:
             actions.append(ProposedAction(
                 type="send_customer_message",
                 payload={"customer_id": view["customer_id"], "text": draft},
-                basis="Customer asked for written confirmation." if asks_message else "Explain the decision to the customer.",
+                basis="Customer asked for written confirmation.",
             ))
 
         route = Route.escalate if (facts.get("conflicts") or unresolved) else Route.answer

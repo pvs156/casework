@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from ..contracts.money import format_money
+from .facts import credit_eligible
 
 
 NUM = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
@@ -46,6 +47,10 @@ def render_message(facts: dict, customer_name: str, *, credit: str, refund: str,
     elif credit == "issued" and rule:
         parts.append(f"A {format_money(rule['rules']['credit_cents'], rule['rules']['currency'])} store credit has been "
                      f"issued to your account (reference {credit_ref}).")
+    elif credit == "none" and late is not None and late > 0 and rule is not None and not credit_eligible(facts):
+        parts.append(f"The delivery was {NUM.get(late, late)} {'day' if late == 1 else 'days'} late, which is below the "
+                     f"{rule['rules']['late_days_threshold']}-day threshold in the policy that applied to this order, "
+                     "so no credit is due.")
     elif credit == "declined":
         parts.append("We reviewed a store credit for the late delivery but are not issuing one at this time.")
     elif credit == "failed":

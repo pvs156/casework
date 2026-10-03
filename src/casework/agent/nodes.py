@@ -77,6 +77,17 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
         out.update(extra or {})
         return out
 
+    def review_update(state: dict, reason: str, question: str, nb: NodeBudget | None = None) -> dict:
+        """Execution-time stop: keep the verified decision and its evidence, mark the case escalated for fresh review."""
+        dec = dict(state.get("decision") or {})
+        dec["unresolved_questions"] = list(dec.get("unresolved_questions", [])) + [question]
+        out = {"decision": dec, "status": "escalated", "terminal_reason": reason}
+        if nb is not None:
+            out["budget"] = nb.out()
+            if nb.receipts:
+                out["receipts"] = nb.receipts
+        return out
+
     def traced(name: str, fn: Callable) -> Callable:
         def wrapper(state: dict) -> dict:
             ev(state["run_id"], name, "node_started", {})
@@ -450,7 +461,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
         if a["approval_required"]:
             fail = verify_action_approval(a, appr, deps.clock())
             if fail:
-                return end_update(state, Route.escalate, fail.code,
+                return review_update(state, fail.code,
                                   f"Approval could not be used ({fail.detail}); a fresh review is needed.", nb)
         # refresh preconditions before any write
         try:
@@ -459,19 +470,19 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
                                   {"customer_id": state["customer_id"], "order_id": state["order_id"]}, "Refresh before write")
                 ev_ = a.get("expected_record_version")
                 if ev_ is not None and fresh["record_version"] != ev_:
-                    return end_update(state, Route.escalate, "precondition_changed",
+                    return review_update(state, "precondition_changed",
                                       "The order changed after review; the action needs a fresh review.", nb)
                 pays = call_tool(deps, state, nb, "execute", "list_payments",
                                  {"customer_id": state["customer_id"], "order_id": state["order_id"]}, "Refresh before write")
                 if a["type"] == "issue_refund":
                     pay = next((p for p in pays["payments"] if p["payment_id"] == a["payload"]["payment_id"]), None)
                     if not pay or pay["status"] != "settled":
-                        return end_update(state, Route.escalate, "precondition_changed",
+                        return review_update(state, "precondition_changed",
                                           "The payment is no longer a settled charge; the action needs a fresh review.", nb)
         except ToolError as e:
-            return end_update(state, Route.escalate, "tool_failure", f"Could not refresh records before the write ({e.code}).", nb)
+            return review_update(state, "tool_failure", f"Could not refresh records before the write ({e.code}).", nb)
         except BudgetExhausted as e:
-            return end_update(state, Route.escalate, f"budget_exhausted:{e.kind}", "A run limit was reached.", nb)
+            return review_update(state, f"budget_exhausted:{e.kind}", "A run limit was reached.", nb)
 
         args = {"action_id": a["action_id"], "case_id": state["case_id"],
                 "idempotency_key": idempotency_key(state["case_id"], a["type"], a["payload_hash"]),
@@ -489,12 +500,12 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
             ev(state["run_id"], "execute", "action_executed", {k: entry[k] for k in ("action_id", "type", "ok", "receipt_id", "result", "idempotency_key")})
         except ToolError as e:
             if e.code in ("precondition_changed", "approval_expired"):
-                return end_update(state, Route.escalate, e.code, "The action could not run and needs a fresh review.", nb)
+                return review_update(state, e.code, "The action could not run and needs a fresh review.", nb)
             entry = {"action_id": a["action_id"], "type": a["type"], "ok": False, "error": e.code,
                      "message": e.message, "idempotency_key": args["idempotency_key"]}
             ev(state["run_id"], "execute", "action_executed", {k: entry[k] for k in ("action_id", "type", "ok", "error", "message")})
         except BudgetExhausted as e:
-            return end_update(state, Route.escalate, f"budget_exhausted:{e.kind}", "A run limit was reached.", nb)
+            return review_update(state, f"budget_exhausted:{e.kind}", "A run limit was reached.", nb)
         executed.append(entry)
         return {"executed": executed, "action_cursor": cur + 1, "approval": None, "budget": nb.out(),
                 "receipts": nb.receipts}

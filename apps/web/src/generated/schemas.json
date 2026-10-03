@@ -1,0 +1,359 @@
+{
+  "Claim": {
+    "properties": {
+      "claim_id": {
+        "title": "Claim Id",
+        "type": "string"
+      },
+      "text": {
+        "title": "Text",
+        "type": "string"
+      },
+      "source_ids": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Source Ids",
+        "type": "array"
+      },
+      "uncertainty": {
+        "default": "",
+        "title": "Uncertainty",
+        "type": "string"
+      },
+      "kind": {
+        "default": "other",
+        "enum": [
+          "order",
+          "payment",
+          "shipment",
+          "policy",
+          "ticket",
+          "other"
+        ],
+        "title": "Kind",
+        "type": "string"
+      }
+    },
+    "required": [
+      "claim_id",
+      "text"
+    ],
+    "title": "Claim",
+    "type": "object"
+  },
+  "Finding": {
+    "properties": {
+      "claim_id": {
+        "title": "Claim Id",
+        "type": "string"
+      },
+      "text": {
+        "title": "Text",
+        "type": "string"
+      },
+      "source_ids": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Source Ids",
+        "type": "array"
+      }
+    },
+    "required": [
+      "claim_id",
+      "text"
+    ],
+    "title": "Finding",
+    "type": "object"
+  },
+  "Objection": {
+    "properties": {
+      "objection_id": {
+        "title": "Objection Id",
+        "type": "string"
+      },
+      "claim_id": {
+        "title": "Claim Id",
+        "type": "string"
+      },
+      "text": {
+        "title": "Text",
+        "type": "string"
+      },
+      "requested_evidence": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Requested Evidence",
+        "type": "array"
+      },
+      "resolved": {
+        "default": false,
+        "title": "Resolved",
+        "type": "boolean"
+      },
+      "resolution": {
+        "default": "",
+        "title": "Resolution",
+        "type": "string"
+      }
+    },
+    "required": [
+      "objection_id",
+      "claim_id",
+      "text"
+    ],
+    "title": "Objection",
+    "type": "object"
+  },
+  "ProposedAction": {
+    "additionalProperties": false,
+    "properties": {
+      "type": {
+        "title": "Type",
+        "type": "string"
+      },
+      "payload": {
+        "additionalProperties": true,
+        "title": "Payload",
+        "type": "object"
+      },
+      "action_id": {
+        "default": "",
+        "title": "Action Id",
+        "type": "string"
+      },
+      "payload_hash": {
+        "default": "",
+        "title": "Payload Hash",
+        "type": "string"
+      },
+      "approval_required": {
+        "default": true,
+        "title": "Approval Required",
+        "type": "boolean"
+      },
+      "basis": {
+        "default": "",
+        "title": "Basis",
+        "type": "string"
+      },
+      "expected_record_version": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Expected Record Version"
+      },
+      "edited": {
+        "default": false,
+        "title": "Edited",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "type",
+      "payload"
+    ],
+    "title": "ProposedAction",
+    "type": "object"
+  },
+  "Decision": {
+    "$defs": {
+      "Confidence": {
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Confidence",
+        "type": "string"
+      },
+      "Finding": {
+        "properties": {
+          "claim_id": {
+            "title": "Claim Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "source_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "claim_id",
+          "text"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "ProposedAction": {
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "action_id": {
+            "default": "",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "payload_hash": {
+            "default": "",
+            "title": "Payload Hash",
+            "type": "string"
+          },
+          "approval_required": {
+            "default": true,
+            "title": "Approval Required",
+            "type": "boolean"
+          },
+          "basis": {
+            "default": "",
+            "title": "Basis",
+            "type": "string"
+          },
+          "expected_record_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Record Version"
+          },
+          "edited": {
+            "default": false,
+            "title": "Edited",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "type",
+          "payload"
+        ],
+        "title": "ProposedAction",
+        "type": "object"
+      },
+      "Route": {
+        "enum": [
+          "answer",
+          "clarify",
+          "escalate"
+        ],
+        "title": "Route",
+        "type": "string"
+      }
+    },
+    "properties": {
+      "route": {
+        "$ref": "#/$defs/Route"
+      },
+      "findings": {
+        "items": {
+          "$ref": "#/$defs/Finding"
+        },
+        "title": "Findings",
+        "type": "array"
+      },
+      "unresolved_questions": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Unresolved Questions",
+        "type": "array"
+      },
+      "proposed_actions": {
+        "items": {
+          "$ref": "#/$defs/ProposedAction"
+        },
+        "title": "Proposed Actions",
+        "type": "array"
+      },
+      "customer_draft": {
+        "default": "",
+        "title": "Customer Draft",
+        "type": "string"
+      },
+      "confidence_signal": {
+        "$ref": "#/$defs/Confidence",
+        "default": "low"
+      },
+      "approval_required": {
+        "default": false,
+        "title": "Approval Required",
+        "type": "boolean"
+      },
+      "evidence": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Evidence",
+        "type": "array"
+      },
+      "summary": {
+        "default": "",
+        "title": "Summary",
+        "type": "string"
+      },
+      "verified": {
+        "default": false,
+        "title": "Verified",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "route"
+    ],
+    "title": "Decision",
+    "type": "object"
+  },
+  "Usage": {
+    "properties": {
+      "input_tokens": {
+        "default": 0,
+        "title": "Input Tokens",
+        "type": "integer"
+      },
+      "output_tokens": {
+        "default": 0,
+        "title": "Output Tokens",
+        "type": "integer"
+      },
+      "model": {
+        "default": "fake",
+        "title": "Model",
+        "type": "string"
+      },
+      "cost_usd": {
+        "default": 0.0,
+        "title": "Cost Usd",
+        "type": "number"
+      }
+    },
+    "title": "Usage",
+    "type": "object"
+  }
+}

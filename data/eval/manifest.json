@@ -1,0 +1,10 @@
+{
+  "seed": 20260610,
+  "label_version": "1",
+  "cases": 48,
+  "templates": 12,
+  "dev": 32,
+  "heldout": 16,
+  "fixture_hash": "85637d93473644c685a212156f0ac4fed97ef5ca5b308ee797526dfc6e366181",
+  "dataset_hash": "b242a599661782f7d44d906d35f5cd3f19a8ff31180c23f291761a1ce38ab93b"
+}
