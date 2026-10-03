@@ -45,3 +45,7 @@ class RunState(TypedDict, total=False):
     approval: dict | None
     budget: Annotated[dict[str, Any], _merge_dict]
     terminal_reason: str
+    tool_errors: Annotated[list[dict], _append]
+    skeptic_plan: str
+    customer_name: str
+    variant: str

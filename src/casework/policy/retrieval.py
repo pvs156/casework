@@ -72,7 +72,7 @@ def search_policy(
     docs = [_tokens(r.text) for r in rows]
     bm = BM25Okapi(docs)
     q = _tokens(query)
-    lex = list(bm.get_scores(q))
+    lex = [float(x) for x in bm.get_scores(q)]
     lex_max = max(lex) if lex and max(lex) > 0 else 1.0
     qe = _embed(query)
 
@@ -84,9 +84,17 @@ def search_policy(
             "section": r.section, "effective_from": r.effective_from, "effective_until": r.effective_until,
             "text": r.text, "text_hash": r.text_hash,
             "applicability": applicability(r.effective_from, r.effective_until, event_iso),
-            "retrieval_score": round(score, 6),
+            "retrieval_score": round(float(score), 6),
             "rules": json.loads(r.rules_json),
         })
     rank = {"applicable": 0, "expired": 1, "future": 1}
     out.sort(key=lambda p: (rank[p["applicability"]], -p["retrieval_score"], p["passage_id"]))
     return out[:limit]
+
+
+def best_applicable(conn: Connection, category: str, event_at: datetime, query: str) -> dict | None:
+    """Top applicable passage for the category at the governing event date, or None."""
+    for p in search_policy(conn, query, category, event_at, limit=5):
+        if p["applicability"] == "applicable":
+            return p
+    return None

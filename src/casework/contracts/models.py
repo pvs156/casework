@@ -48,6 +48,30 @@ ACTION_TYPES = ("create_ticket_note", "issue_credit", "issue_refund", "send_cust
 SENSITIVE_ACTIONS = frozenset({"issue_credit", "issue_refund", "send_customer_message"})
 
 
+# The exact payload fields each action type hashes and the tool server re-derives. Single definition.
+PAYLOAD_FIELDS = {
+    "create_ticket_note": ("ticket_id", "text"),
+    "issue_credit": ("order_id", "amount_cents", "currency"),
+    "issue_refund": ("payment_id", "amount_cents", "currency"),
+    "send_customer_message": ("customer_id", "text"),
+}
+
+
+def canonical_payload(action_type: str, payload: dict) -> dict:
+    fields = PAYLOAD_FIELDS.get(action_type)
+    if fields is None:
+        raise ValueError(f"unknown action type: {action_type}")
+    return {k: payload.get(k) for k in fields}
+
+
+def action_payload_hash(action_type: str, payload: dict) -> str:
+    return payload_hash({"type": action_type, "payload": canonical_payload(action_type, payload)})
+
+
+def idempotency_key(case_id: str, action_type: str, approved_payload_hash: str) -> str:
+    return payload_hash({"case_id": case_id, "type": action_type, "payload_hash": approved_payload_hash})
+
+
 class Claim(BaseModel):
     claim_id: str
     text: str
@@ -79,13 +103,15 @@ class ProposedAction(BaseModel):
     payload_hash: str = ""
     approval_required: bool = True
     basis: str = ""
+    expected_record_version: int | None = None
+    edited: bool = False
 
     def finalize(self, action_id: str) -> "ProposedAction":
-        body = {"type": self.type, "payload": self.payload}
         return self.model_copy(
             update={
                 "action_id": action_id,
-                "payload_hash": payload_hash(body),
+                "payload": canonical_payload(self.type, self.payload),
+                "payload_hash": action_payload_hash(self.type, self.payload),
                 "approval_required": self.type in SENSITIVE_ACTIONS,
             }
         )
