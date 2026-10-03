@@ -10,7 +10,7 @@ from pathlib import Path
 from sqlalchemy.engine import Engine
 
 from . import schema as s
-from .db import assert_demo_url, create_all, drop_all
+from .db import assert_demo_url, create_all, drop_all, iso
 from .fixtures import add_customer, add_order, add_payment, add_policies, add_shipment, add_ticket
 
 SEED_VERSION = "1"
@@ -83,6 +83,17 @@ def seed_maya_and_jordan(conn) -> None:  # noqa: ANN001
                messages=[("customer", "Can you send a delivery photo?")])
 
 
+def seed_cases(conn) -> None:  # noqa: ANN001
+    """Inbox examples. Maya is the canonical demo; the second case shows the clarification path."""
+    for case_id, cust, order, text, created in (
+        ("case_maya_001", MAYA["customer_id"], MAYA["order_id"], MAYA["case_text"], dt(2026, 6, 20, 12)),
+        ("case_jordan_001", JORDAN["customer_id"], None, "My package was late and nobody told me.", dt(2026, 6, 20, 13)),
+    ):
+        conn.execute(s.cases.insert().values(
+            case_id=case_id, customer_id=cust, order_id=order, operator_id="operator_demo", case_text=text,
+            status="new", created_at=iso(created), updated_at=iso(created)))
+
+
 def seed_operators(conn, credentials_file: Path | None) -> dict[str, str]:  # noqa: ANN001
     creds: dict[str, str] = {}
     for op_id, name, role in (("operator_demo", "Demo Operator", "support_operator"),
@@ -105,6 +116,7 @@ def seed_demo(engine: Engine, database_url: str | None = None, credentials_file:
     with engine.begin() as conn:
         add_policies(conn)
         seed_maya_and_jordan(conn)
+        seed_cases(conn)
         seed_operators(conn, credentials_file)
     return {"seed_version": SEED_VERSION, **counts(engine)}
 
