@@ -1,4 +1,4 @@
-import { API, authHeaders, type EventEnvelope } from "./api";
+import { API, authedFetch, type EventEnvelope } from "./api";
 
 /** Parse a text/event-stream chunk buffer into complete events; returns the unconsumed remainder. */
 export function parseSse(buffer: string): { events: { id?: string; event: string; data: string }[]; rest: string } {
@@ -28,8 +28,8 @@ export function parseSse(buffer: string): { events: { id?: string; event: string
 export async function streamEvents(
   caseId: string, runId: string, lastId: number, onEvent: (e: EventEnvelope) => void, signal: AbortSignal,
 ): Promise<"ended"> {
-  const res = await fetch(`${API}/api/cases/${caseId}/runs/${runId}/events`, {
-    headers: { ...authHeaders(), Accept: "text/event-stream", ...(lastId ? { "Last-Event-ID": String(lastId) } : {}) },
+  const res = await authedFetch(`${API}/api/cases/${caseId}/runs/${runId}/events`, {
+    headers: { Accept: "text/event-stream", ...(lastId ? { "Last-Event-ID": String(lastId) } : {}) },
     signal,
   });
   if (!res.ok || !res.body) throw new Error(`event stream failed (${res.status})`);

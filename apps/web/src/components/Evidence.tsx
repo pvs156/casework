@@ -37,6 +37,7 @@ export function EvidencePanel({ run }: { run: Run }) {
       {tix && <TicketsCard r={tix} orderId={order?.response.order_id} />}
       {passages.length > 0 && <h3 className="ev-h">Policy passages</h3>}
       {passages.map((p) => <PassageCard key={p.passage_id} p={p} used={cited.has(p.passage_id)} />)}
+      <OtherReceipts run={run} shown={new Set([order, pays, ship, tix].filter(Boolean).map((r) => r!.receipt_id))} />
       {run.conflicts.length > 0 && (
         <div className="card card-bad" role="group" aria-label="Contradictory evidence">
           <h3>Contradictory evidence (unresolved)</h3>
@@ -134,5 +135,26 @@ function PassageCard({ p, used }: { p: Passage; used: boolean }) {
       <p>{p.text}</p>
       <p className="small">{used ? "Used as support for a finding." : p.applicability === "applicable" ? "Retrieved, not cited." : "Shown as context only. It cannot support the decision."}</p>
     </article>
+  );
+}
+
+/** Every receipt a finding or timeline entry can cite must exist on the page. The cards above show only the latest
+ * receipt per tool, so list the rest (earlier reads, the skeptic's re-read, policy searches, write receipts). */
+function OtherReceipts({ run, shown }: { run: Run; shown: Set<string> }) {
+  const rest = run.receipts.filter((r) => !shown.has(r.receipt_id));
+  if (!rest.length) return null;
+  return (
+    <section className="card" aria-label="Other receipts">
+      <h3>Other receipts ({rest.length})</h3>
+      <p className="small muted">Earlier reads, the skeptic's re-read, policy searches and write receipts that findings and timeline entries cite.</p>
+      <ul className="plain small">
+        {rest.map((r) => (
+          <li key={r.receipt_id} id={r.receipt_id}>
+            <code>{r.receipt_id}</code> · {r.tool}
+            <details className="raw"><summary>response</summary><pre>{JSON.stringify(r.response, null, 2)}</pre></details>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

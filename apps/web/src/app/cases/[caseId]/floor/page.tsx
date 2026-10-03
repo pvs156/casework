@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { EvidencePanel } from "@/components/Evidence";
 import { FloorWorkspace } from "@/components/Floor";
 import { useCase } from "@/lib/CaseContext";
 
@@ -20,6 +21,9 @@ export default function FloorPage() {
         </button>
       </div>
       <FloorWorkspace key={mode + run.run_id} events={events} run={run} mode={mode} label={`run ${run.run_id}`} />
+      <h2 className="gap" id="floor-evidence">Source records</h2>
+      <p className="small muted">Receipt and policy chips in the station panel link here.</p>
+      <EvidencePanel run={run} />
     </div>
   );
 }

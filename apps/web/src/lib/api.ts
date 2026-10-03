@@ -81,14 +81,23 @@ export function setReauth(fn: (() => Promise<boolean>) | null): void {
   reauth = fn;
 }
 
-async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
-  const res = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...authHeaders(), ...(init.headers ?? {}) },
-  });
-  if (res.status === 401 && !retried && reauth && path !== "/api/demo/login" && (await reauth())) {
-    return request<T>(path, init, true); // one retry with the fresh token
+/**
+ * fetch with the session header. On a 401 it re-logs in once and retries with the fresh token, so JSON calls, the
+ * trace download and the event stream all recover from an expired demo session the same way.
+ */
+export async function authedFetch(url: string, init: RequestInit = {}, retried = false): Promise<Response> {
+  const res = await fetch(url, { ...init, headers: { ...authHeaders(), ...(init.headers ?? {}) } });
+  if (res.status === 401 && !retried && reauth && !url.endsWith("/api/demo/login") && (await reauth())) {
+    return authedFetch(url, init, true);
   }
+  return res;
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await authedFetch(`${API}${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
+  });
   if (!res.ok) {
     let body: any = {};
     try {
@@ -120,7 +129,7 @@ export const api = {
     method: "POST", body: JSON.stringify(body),
   }),
   trace: async (caseId: string, runId: string): Promise<Blob> => {
-    const res = await fetch(`${API}/api/cases/${caseId}/runs/${runId}/trace`, { headers: authHeaders() });
+    const res = await authedFetch(`${API}/api/cases/${caseId}/runs/${runId}/trace`);
     if (!res.ok) throw new ApiError(res.status, "error", "Could not download the trace.");
     return res.blob();
   },

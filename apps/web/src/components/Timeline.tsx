@@ -5,7 +5,7 @@ import { ACTION_LABEL, NODE_LABEL } from "@/lib/format";
 
 export interface Entry {
   key: string; node: string; icon: string; tone: "ok" | "warn" | "bad" | "info" | "muted"; title: string;
-  detail?: string; chips?: string[]; raw: unknown;
+  detail?: string; chips?: string[]; meta?: string[]; raw: unknown;
 }
 
 const RETRYABLE = new Set(["timeout", "unavailable", "rate_limited"]);
@@ -35,7 +35,7 @@ export function buildEntries(events: EventEnvelope[]): Entry[] {
         } else {
           out.push({
             key: k, node: e.node, icon: "✓", tone: "ok", title: `${p.tool}`, detail: why,
-            chips: [p.receipt_id, `${p.duration_ms} ms`], raw: { request: req?.payload, returned: p },
+            chips: [p.receipt_id], meta: [`${p.duration_ms} ms`], raw: { request: req?.payload, returned: p },
           });
         }
         break;
@@ -107,8 +107,9 @@ export function Timeline({ events }: { events: EventEnvelope[] }) {
                 <div>
                   <div className="tl-title">{en.title}</div>
                   {en.detail && <div className="tl-detail">{en.detail}</div>}
-                  {en.chips && <div className="chips">{en.chips.map((c) => (
-                    <a key={c} className="chip" href={`#${c}`}>{c}</a>))}</div>}
+                  {(en.chips || en.meta) && <div className="chips">
+                    {en.chips?.map((c) => <a key={c} className="chip" href={`#${c}`}>{c}</a>)}
+                    {en.meta?.map((m) => <span key={m} className="chip chip-plain">{m}</span>)}</div>}
                   <details className="raw"><summary>raw</summary><pre>{JSON.stringify(en.raw, null, 2)}</pre></details>
                 </div>
               </li>
