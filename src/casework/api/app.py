@@ -320,4 +320,7 @@ def create_app(settings: Settings | None = None, service: RunService | None = No
 
 
 def app_factory() -> FastAPI:  # uvicorn --factory casework.api.app:app_factory
+    from ..config import load_dotenv
+
+    load_dotenv()
     return create_app()

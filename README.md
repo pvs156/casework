@@ -50,6 +50,8 @@ Open http://localhost:3000. The header has a **demo role switch** (operator or s
 
 ### Configuration
 
+Put secrets and settings in a **`.env` file at the repo root** (copy `.env.example`; `.env` is git-ignored and a test and a CI check enforce that it is never committed). The CLI and `serve` load it at startup; **real environment variables always win**, and blank values are ignored. When you host the app online, do not upload `.env`: set the same names as the host's secret/environment settings instead (and keep `CASEWORK_DEMO_MODE=0` for anything public, since demo mode hands out seeded operator tokens).
+
 Copy `.env.example`. The default is keyless: `CASEWORK_PROVIDER=fake` uses a deterministic rule-based provider and a local SQLite store. For a live run set `CASEWORK_PROVIDER=anthropic`, `ANTHROPIC_API_KEY=<your key>` and optionally `CASEWORK_MODEL`. Never commit keys; CI greps for `sk-ant-`.
 
 ## Tests and evaluation

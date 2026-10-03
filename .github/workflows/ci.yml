@@ -11,6 +11,8 @@ jobs:
       - run: ruff check src tests
       - run: python -m casework.cli seed-eval && python -m casework.cli verify-seed --labels --database-url sqlite:///data/eval/eval_fixtures.db
       - run: pytest   # contract, safety, schema, seed-integrity and offline replay suites (blocking)
+      - name: .env must never be committed
+        run: "! git ls-files --error-unmatch .env 2>/dev/null"
       - name: secret scan
         run: "! grep -rEn 'sk-ant-[A-Za-z0-9_-]{10,}' --exclude-dir=node_modules --exclude-dir=.venv --exclude-dir=.git ."
   web:

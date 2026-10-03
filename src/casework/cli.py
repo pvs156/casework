@@ -58,6 +58,9 @@ def cmd_eval(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .config import load_dotenv
+
+    load_dotenv()  # .env (git-ignored) supplies keys and settings; real environment variables take precedence
     p = argparse.ArgumentParser(prog="casework")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("seed-demo").set_defaults(fn=cmd_seed_demo)
