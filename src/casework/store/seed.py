@@ -57,7 +57,7 @@ def seed_maya_and_jordan(conn) -> None:  # noqa: ANN001
                 settled_at=dt(2026, 6, 11, 2, 0))
     add_payment(conn, payment_id=MAYA["payment_pending"], order_id=MAYA["order_id"], customer_id=MAYA["customer_id"],
                 kind="authorization", status="pending_authorization", amount_cents=7999, currency="USD",
-                created_at=dt(2026, 6, 10, 10, 1))
+                created_at=dt(2026, 6, 18, 9, 30))  # retried checkout 2 days before the complaint: inside the 7-day expiry
     add_shipment(conn, shipment_id=MAYA["shipment_id"], order_id=MAYA["order_id"], carrier="Northwind Freight",
                  events=[("label_created", dt(2026, 6, 11, 9)), ("picked_up", dt(2026, 6, 13, 14)),
                          ("in_transit", dt(2026, 6, 15, 8)), ("out_for_delivery", dt(2026, 6, 19, 8)),

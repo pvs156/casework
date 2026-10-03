@@ -13,7 +13,7 @@ from ..contracts.claims import completed_claims
 from ..contracts.models import (
     ACTION_TYPES, PAYLOAD_FIELDS, SENSITIVE_ACTIONS, Decision, ProposedAction, Route, action_payload_hash,
 )
-from .facts import build_facts, credit_eligible, shipping_rule
+from .facts import _date, build_facts, credit_eligible, shipping_rule
 
 ID_RE = re.compile(r"\b(?:ord|pay|ship|ticket)_[a-z0-9_]+\b", re.I)
 USD_RE = re.compile(r"(?:\$|USD\s)(\d+)\.(\d{2})")
@@ -67,14 +67,20 @@ def passages_from_receipts(receipts: dict[str, Any]) -> dict[str, dict]:
 
 
 def verify(decision: Decision, receipts: dict[str, Any], customer_id: str, executed_types: set[str] | None = None,
-           ) -> VerifyResult:
+           as_of: str | None = None) -> VerifyResult:
     f: list[RuleFailure] = []
     executed_types = executed_types or set()
     passages = passages_from_receipts(receipts)
-    facts = build_facts(receipts, passages)
+    facts = build_facts(receipts, passages, as_of)
     known_ids = {m.group(0).lower() for r in receipts.values() for s in _walk_strings(r["response"])
                  for m in ID_RE.finditer(s)}
     known_ids |= {s.lower() for r in receipts.values() for s in _walk_strings(r["response"]) if ID_RE.fullmatch(s)}
+
+    # policy: a pending authorization past its expiry must be escalated to the payments team
+    if facts["stale_holds"] and decision.route == Route.answer:
+        h = facts["stale_holds"][0]
+        f.append(RuleFailure(3, "stale_hold_not_escalated",
+                             f"{h['payment_id']} is a {h['age_days']}-day-old hold (policy limit {h['expiry_days']}); the case must escalate"))
 
     # route consistency
     if decision.route == Route.answer and not decision.findings:
@@ -163,7 +169,7 @@ def verify(decision: Decision, receipts: dict[str, Any], customer_id: str, execu
                 f.append(RuleFailure(3, "credit_without_policy_citation",
                                      "a credit needs a finding citing an applicable shipping-credit passage"))
         elif a.type == "issue_refund":
-            _check_refund(a, facts, f)
+            _check_refund(a, facts, f, passages, as_of)
             if not cited_applicable_refund:
                 f.append(RuleFailure(3, "refund_without_policy_citation",
                                      "a refund needs a finding citing an applicable refund passage"))
@@ -214,7 +220,7 @@ def _check_credit(a: ProposedAction, facts: dict, order: dict | None, f: list[Ru
         f.append(RuleFailure(2, "amount_mismatch", f"credit must equal the policy amount {rule['rules']['credit_cents']}"))
 
 
-def _check_refund(a: ProposedAction, facts: dict, f: list[RuleFailure]) -> None:
+def _check_refund(a: ProposedAction, facts: dict, f: list[RuleFailure], passages: dict, as_of: str | None) -> None:
     p = a.payload
     pay = next((x for x in facts.get("payments", []) if x["payment_id"] == p["payment_id"]), None)
     if pay is None:
@@ -227,6 +233,14 @@ def _check_refund(a: ProposedAction, facts: dict, f: list[RuleFailure]) -> None:
     if not dup or dup["payment_id"] != pay["payment_id"]:
         f.append(RuleFailure(5, "refund_not_duplicate", "no duplicate settlement supports this refund"))
         return
+    ref = next((x for x in passages.values() if x["category"] == "refund" and x["applicability"] == "applicable"), None)
+    if ref is None or not as_of:
+        f.append(RuleFailure(3, "refund_window_unverifiable", "no applicable refund passage or reference date to check the window"))
+    else:
+        age = (_date(as_of) - _date(pay["settled_at"])).days
+        if age > ref["rules"]["refund_window_days"]:
+            f.append(RuleFailure(3, "refund_outside_window",
+                                 f"{pay['payment_id']} settled {age} days ago; the applicable window is {ref['rules']['refund_window_days']} days"))
     if p["currency"] != pay["currency"]:
         f.append(RuleFailure(2, "currency_mismatch", "refund currency does not match the payment"))
     if p["amount_cents"] != dup["amount_cents"]:

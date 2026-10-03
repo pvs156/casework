@@ -249,6 +249,15 @@ class FakeProvider:
                 basis="Customer asked for written confirmation.",
             ))
 
+        stale = facts.get("stale_holds", [])
+        if stale:
+            h = stale[0]
+            unresolved.append(f"Pending authorization {h['payment_id']} is {h['age_days']} days old, past the "
+                              f"{h['expiry_days']}-day expiry in {h['policy_id']}: escalate to the payments team.")
+            actions = []  # nothing is proposed until the payments team has looked at the stale hold
+            findings.append(Finding(claim_id=claim_id("stale", h["payment_id"]), source_ids=[h["passage_id"]],
+                                    text=f"Policy {h['policy_id']} requires escalating a hold older than {h['expiry_days']} days; "
+                                         f"pending authorization {h['payment_id']} is {h['age_days']} days old."))
         route = Route.escalate if (facts.get("conflicts") or unresolved) else Route.answer
         evidence = sorted({s for f in findings for s in f.source_ids})
         summary = _summary(facts, actions, route)
@@ -277,6 +286,8 @@ def _summary(facts: dict, actions: list[ProposedAction], route: Route) -> str:
         bits.append("Two settled charges found; one is a duplicate.")
     elif facts.get("reversed"):
         bits.append("The second charge was reversed; nothing further to refund.")
+    if facts.get("stale_holds"):
+        bits.append(f"A pending authorization is {facts['stale_holds'][0]['age_days']} days old, past policy expiry; escalate to payments.")
     if facts.get("late_days") is not None and facts["late_days"] > 0:
         bits.append(f"Delivery was {facts['late_days']} day(s) late.")
     if any(a.type == "issue_credit" for a in actions):

@@ -23,6 +23,12 @@ class Clock:
 def engine(tmp_path):
     e = make_engine(f"sqlite:///{(tmp_path / 'demo.db').as_posix()}")
     seed_demo(e)
+    with e.begin() as c:  # the case row supplies the reference date for policy windows
+        from casework.store import schema as s
+
+        c.execute(s.cases.insert().values(case_id="case_t1", customer_id=MAYA["customer_id"], order_id=MAYA["order_id"],
+                                          operator_id="operator_demo", case_text="t", status="new",
+                                          created_at="2026-06-20T12:00:00Z", updated_at="2026-06-20T12:00:00Z"))
     return e
 
 

@@ -45,7 +45,7 @@ def _case_row(engine, case_id: str) -> dict:
         r = c.execute(select(s.cases).where(s.cases.c.case_id == case_id)).one()
         cust = c.execute(select(s.customers.c.display_name).where(s.customers.c.customer_id == r.customer_id)).scalar_one()
     return {"case_id": r.case_id, "customer_id": r.customer_id, "order_id": r.order_id, "case_text": r.case_text,
-            "customer_name": cust}
+            "customer_name": cust, "created_at": r.created_at}
 
 
 def _count_writes(engine) -> dict:

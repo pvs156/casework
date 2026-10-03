@@ -93,6 +93,8 @@ class Gen:
     def pay(self, cust: str, order: dict, status: str, minutes: int = 0, amount: int | None = None) -> str:
         pid = f"pay_{self.hid()}"
         placed = order["placed"] + timedelta(minutes=minutes)
+        if status == "pending_authorization":
+            placed = d(2026, 6, 23, 9)  # recent hold: cases are filed 2026-06-25, inside the 7-day expiry
         settled = placed + timedelta(hours=16) if status == "settled" else None
         reversed_ = placed + timedelta(days=2) if status == "reversed" else None
         add_payment(self.conn, payment_id=pid, order_id=order["order_id"], customer_id=cust, status=status,

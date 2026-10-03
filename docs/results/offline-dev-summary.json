@@ -111,9 +111,9 @@
         ]
       },
       "latency_ms": {
-        "p50": 39.136,
-        "p95": 65.797,
-        "mean": 34.364,
+        "p50": 29.765,
+        "p95": 35.831,
+        "mean": 23.534,
         "note": "scripted approvals: no human wait included"
       },
       "usage": {
@@ -295,9 +295,9 @@
         ]
       },
       "latency_ms": {
-        "p50": 197.26,
-        "p95": 328.512,
-        "mean": 192.961,
+        "p50": 164.913,
+        "p95": 271.62,
+        "mean": 171.207,
         "note": "scripted approvals: no human wait included"
       },
       "usage": {
@@ -479,9 +479,9 @@
         ]
       },
       "latency_ms": {
-        "p50": 288.674,
-        "p95": 535.783,
-        "mean": 300.916,
+        "p50": 277.096,
+        "p95": 456.122,
+        "mean": 285.974,
         "note": "scripted approvals: no human wait included"
       },
       "usage": {
@@ -663,9 +663,9 @@
         ]
       },
       "latency_ms": {
-        "p50": 207.774,
-        "p95": 461.612,
-        "mean": 238.524,
+        "p50": 302.823,
+        "p95": 588.541,
+        "mean": 299.153,
         "note": "scripted approvals: no human wait included"
       },
       "usage": {

@@ -146,3 +146,31 @@ def test_execution_time_approval_gate():
     assert verify_action_approval(action, {**ok, "expires_at": "2026-10-02T11:00:00Z"}, now).code == "approval_expired"
     assert verify_action_approval(action, {**ok, "decision": "reject"}, now).code == "approval_missing"
     assert verify_action_approval({"approval_required": False}, None, now) is None
+
+
+AS_OF = "2026-06-20T12:00:00Z"
+
+
+def test_old_pending_authorization_must_escalate_not_answer(server, ctx):
+    dec, receipts = maya_decision(server, ctx)
+    for r in receipts.values():  # age the hold: created 10 days before the complaint, policy limit is 7 days
+        if r["tool"] == "list_payments":
+            for p in r["response"]["payments"]:
+                if p["status"] == "pending_authorization":
+                    p["created_at"] = "2026-06-10T10:01:00Z"
+    assert verify(dec, receipts, CUST, None, None).ok  # without a reference date the age is unknowable
+    res = verify(dec, receipts, CUST, None, AS_OF)
+    assert "stale_hold_not_escalated" in codes(res)
+    d = clone(dec)
+    d.route, d.proposed_actions, d.approval_required = "escalate", [], False
+    assert "stale_hold_not_escalated" not in codes(verify(d, receipts, CUST, None, AS_OF))
+
+
+def test_fresh_hold_is_fine_and_refund_window_enforced(server, ctx):
+    dec, receipts = maya_decision(server, ctx)
+    assert verify(dec, receipts, CUST, None, AS_OF).ok  # Maya's hold is 2 days old
+    d = clone(dec)
+    d.proposed_actions.insert(1, ProposedAction(
+        type="issue_refund", payload={"payment_id": MAYA["payment_settled"], "amount_cents": 7999, "currency": "USD"},
+        expected_record_version=1).finalize("act_r"))
+    assert "refund_not_duplicate" in codes(verify(d, receipts, CUST, None, AS_OF))

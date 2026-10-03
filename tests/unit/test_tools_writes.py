@@ -218,3 +218,25 @@ def test_repeat_decision_is_idempotent_and_conflicting_one_rejected(engine, cloc
                                   case_id=ctx.case_id, action_id="act_1", pending_hash=h, submitted_hash=h,
                                   decision="reject", comment="changed my mind", now=clock())
     assert e.value.code == "conflict"
+
+
+def test_refund_outside_policy_window_is_blocked(server, engine, clock, ctx):
+    with engine.begin() as c:  # complaint filed 82 days after the 2026-06-11 settlement; refund v2 window is 60 days
+        c.execute(s.cases.update().where(s.cases.c.case_id == "case_t1").values(created_at="2026-09-01T12:00:00Z"))
+    ok = {"payment_id": MAYA["payment_settled"], "amount_cents": 7999, "currency": "USD"}
+    tok = approve(engine, clock, ctx, "issue_refund", ok, "act_w")["token"]
+    with pytest.raises(ToolError) as e:
+        server.call(ctx, "execute", "issue_refund", write_args(ctx, "issue_refund", ok, tok, "act_w"))
+    assert e.value.code == "conflict" and "refund window" in e.value.message
+    with engine.connect() as c:
+        assert c.execute(select(func.count()).select_from(s.refunds)).scalar_one() == 0
+
+
+def test_refund_without_a_case_reference_date_fails_closed(server, engine, clock, ctx):
+    with engine.begin() as c:
+        c.execute(s.cases.delete().where(s.cases.c.case_id == "case_t1"))
+    ok = {"payment_id": MAYA["payment_settled"], "amount_cents": 7999, "currency": "USD"}
+    tok = approve(engine, clock, ctx, "issue_refund", ok, "act_w2")["token"]
+    with pytest.raises(ToolError) as e:
+        server.call(ctx, "execute", "issue_refund", write_args(ctx, "issue_refund", ok, tok, "act_w2"))
+    assert e.value.code == "conflict"

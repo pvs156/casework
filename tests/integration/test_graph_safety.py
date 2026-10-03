@@ -325,3 +325,46 @@ def test_duplicate_settlement_proposes_refund_and_executes_once(svc, engine):
     with engine.connect() as c:
         text = c.execute(select(s.messages.c.text)).scalar_one()
     assert "refund of $79.99 has been issued" in text and "store credit has been issued" in text
+
+
+# ---------------------------------------------------------------- policy: hold expiry and refund window
+def test_hold_older_than_policy_expiry_escalates_instead_of_answering(svc, engine):
+    with engine.begin() as c:  # complaint is 2026-06-20; a 10-day-old hold is past the 7-day limit
+        c.execute(s.payments.update().where(s.payments.c.payment_id == MAYA["payment_pending"])
+                  .values(created_at="2026-06-10T10:01:00Z"))
+    run_id = start(svc, engine)
+    st = svc.get_state(run_id)
+    assert run_status(svc, run_id) == "escalated" and st["decision"]["route"] == "escalate"
+    assert st["decision"]["proposed_actions"] == [] and svc.pending_action(run_id) is None
+    q = " ".join(st["decision"]["unresolved_questions"])
+    assert "10 days old" in q and "payments team" in q
+    assert any("requires escalating a hold" in f["text"] for f in st["decision"]["findings"])
+    assert count(engine, s.credits) == 0
+
+
+def test_demo_hold_within_expiry_still_answers(svc, engine):
+    run_id = start(svc, engine)
+    assert run_status(svc, run_id) == "awaiting_approval"
+    assert svc.get_state(run_id)["decision"]["route"] == "answer"
+
+
+def test_refund_outside_window_is_blocked_before_any_approval(svc, engine):
+    from datetime import datetime, timezone
+
+    from casework.store.fixtures import add_payment
+
+    with engine.begin() as c:
+        add_payment(c, payment_id="pay_maya_203", order_id=MAYA["order_id"], customer_id=MAYA["customer_id"],
+                    status="settled", amount_cents=7999, currency="USD",
+                    created_at=datetime(2026, 6, 10, 10, 5, tzinfo=timezone.utc),
+                    settled_at=datetime(2026, 6, 11, 3, 0, tzinfo=timezone.utc))
+        c.execute(s.payments.update().where(s.payments.c.payment_id == MAYA["payment_pending"]).values(status="reversed", reversed_at="2026-06-19T00:00:00Z"))
+    case_id = make_case(engine)
+    with engine.begin() as c:  # filed 82 days after settlement; refund policy v2 allows 60
+        c.execute(s.cases.update().where(s.cases.c.case_id == case_id).values(created_at="2026-09-01T12:00:00Z"))
+    run_id = svc.create_run(case_id)
+    svc.drive(run_id)
+    st = svc.get_state(run_id)
+    assert run_status(svc, run_id) == "escalated" and st["terminal_reason"] == "verification_failed"
+    assert "refund_outside_window" in json.dumps(st["decision"]["verify_failures"])
+    assert svc.pending_action(run_id) is None and count(engine, s.refunds) == 0

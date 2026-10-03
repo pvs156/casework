@@ -27,8 +27,8 @@ def all_receipts(receipts: dict[str, Any], tool: str) -> list[dict]:
     return [{"receipt_id": rid, **r} for rid, r in receipts.items() if r.get("tool") == tool]
 
 
-def build_facts(receipts: dict[str, Any], passages: dict[str, Any]) -> dict:
-    facts: dict[str, Any] = {"order": None, "payments": [], "shipments": [], "tickets": [], "conflicts": []}
+def build_facts(receipts: dict[str, Any], passages: dict[str, Any], as_of: str | None = None) -> dict:
+    facts: dict[str, Any] = {"as_of": as_of, "stale_holds": [], "order": None, "payments": [], "shipments": [], "tickets": [], "conflicts": []}
     o = latest(receipts, "get_order")
     if o:
         r = o["response"]
@@ -102,6 +102,15 @@ def build_facts(receipts: dict[str, Any], passages: dict[str, Any]) -> dict:
     facts["policy_events"] = {r["response"]["policy_category"]: r["response"]["event_at"] for r in all_receipts(receipts, "search_policy")}
     facts["policy_applicable"] = {k: sorted(v, key=lambda x: -x["retrieval_score"]) for k, v in applicable.items()}
     facts["policy_context"] = context
+    # a pending authorization older than the policy's expiry must be escalated, not explained away
+    hold = (facts["policy_applicable"].get("authorization_hold") or [None])[0]
+    if hold and as_of:
+        limit = hold["rules"]["hold_expiry_days"]
+        for pay in facts["pending"]:
+            age = (_date(as_of) - _date(pay["created_at"])).days
+            if age > limit:
+                facts["stale_holds"].append({"payment_id": pay["payment_id"], "age_days": age, "expiry_days": limit,
+                                             "policy_id": hold["policy_id"], "passage_id": hold["passage_id"]})
     return facts
 
 

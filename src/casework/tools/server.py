@@ -347,6 +347,13 @@ class ToolServer:
             raise ToolError("conflict", "only a settled payment can be refunded")
         if currency != p.currency:
             raise ToolError("invalid_argument", "currency does not match the payment")
+        case = conn.execute(select(s.cases.c.created_at).where(s.cases.c.case_id == ctx.case_id)).first()
+        passage = best_applicable(conn, "refund", parse_dt(p.settled_at), "refund settled transaction within window") if p.settled_at else None
+        if case is None or passage is None:
+            raise ToolError("conflict", "refund window cannot be verified")
+        age = (parse_dt(case.created_at).date() - parse_dt(p.settled_at).date()).days
+        if age > passage["rules"]["refund_window_days"]:
+            raise ToolError("conflict", "payment is outside the refund window")
         refunded = conn.execute(select(func.coalesce(func.sum(s.refunds.c.amount_cents), 0))
                                 .where(s.refunds.c.payment_id == p.payment_id)).scalar_one()
         if amount > p.amount_cents - refunded:

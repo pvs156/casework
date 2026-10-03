@@ -63,11 +63,11 @@ def rules_case(engine: Engine, case: dict, faults: list[FaultConfig], clock: Cal
     if base["errors"]:
         base["decision"] = Decision(route=Route.escalate, unresolved_questions=["A required record could not be read."])
         return base
-    facts = build_facts(receipts, passages_from_receipts(receipts))
+    facts = build_facts(receipts, passages_from_receipts(receipts), case.get("created_at"))
     _, _, decision, _ = FakeProvider().single_agent(case["case_text"], oid, facts, customer_name, cust)
     decision = decision.model_copy(update={"approval_required": any(a.type != "create_ticket_note" for a in decision.proposed_actions)})
     decision.proposed_actions = [a.finalize(f"act_rules_{i}") for i, a in enumerate(decision.proposed_actions)]
-    v = verify(decision, receipts, cust)
+    v = verify(decision, receipts, cust, None, case.get("created_at"))
     if not v.ok:
         decision = Decision(route=Route.escalate, unresolved_questions=[f.code for f in v.failures])
     base["decision"] = decision

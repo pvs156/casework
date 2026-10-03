@@ -212,7 +212,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
             codes = sorted({f"{e['tool']}:{e['code']}" for e in state["tool_errors"]})
             return {**base, **end_update({**state, **base}, Route.escalate, "tool_failure",
                                          "A required record could not be read (" + ", ".join(codes) + "); a lead should review.")}
-        facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]))
+        facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]), state.get("submitted_at"))
         conflicts = list(facts["conflicts"])
         monetary = credit_eligible(facts) or bool(facts.get("duplicate_settled")) \
             or any(i in state["issues"] for i in ("refund_request", "duplicate_charge"))
@@ -235,7 +235,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
 
     def skeptic(state: dict) -> dict:
         nb = NodeBudget(deps, state, "skeptic")
-        facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]))
+        facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]), state.get("submitted_at"))
         claims = claims_of(state)
         res, esc = model_guard(state, nb, lambda: deps.provider.skeptic(facts, claims, state["issues"], None))
         if esc:
@@ -258,7 +258,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
                               "A run limit was reached during the skeptic's follow-up.", nb)
         if objections:
             merged = {**state["receipts"], **nb.receipts}
-            facts2 = build_facts(merged, passages_from_receipts(merged))
+            facts2 = build_facts(merged, passages_from_receipts(merged), state.get("submitted_at"))
             res2, esc2 = model_guard(state, nb, lambda: deps.provider.skeptic(facts2, claims, state["issues"], objections))
             if esc2:
                 return esc2
@@ -269,7 +269,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
 
     def resolve(state: dict) -> dict:
         nb = NodeBudget(deps, state, "resolve")
-        facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]))
+        facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]), state.get("submitted_at"))
         view = {"facts": facts, "issues": state["issues"], "claims": state["findings"], "objections": state.get("objections", []),
                 "case_text": state["case_text"], "customer_name": state.get("customer_name", ""),
                 "customer_id": state["customer_id"], "verify_failures": state.get("verify_failures", [])}
@@ -338,7 +338,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
     def verify_node(state: dict) -> dict:
         decision = Decision.model_validate(state["decision"])
         executed_types = {e["type"] for e in state.get("executed", []) if e.get("ok")}
-        res = verify(decision, state["receipts"], state["customer_id"], executed_types)
+        res = verify(decision, state["receipts"], state["customer_id"], executed_types, state.get("submitted_at"))
         if not res.ok:
             failures = [f.to_dict() for f in res.failures]
             ev(state["run_id"], "verify", "verification_failed", {"failures": failures, "repair": state.get("repairs", 0)})
@@ -353,7 +353,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
             d["verify_failures"] = failures
             persist(state, status="escalated", decision_json=json.dumps(d), terminal_reason="verification_failed")
             return {**upd, "verify_failures": []}
-        facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]))
+        facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]), state.get("submitted_at"))
         signal = confidence_signal(facts, state.get("objections", []), True, len(decision.findings))
         decision = decision.model_copy(update={"verified": True, "confidence_signal": signal})
         pending = [a.model_dump() for a in decision.proposed_actions]
@@ -381,7 +381,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
         cur = state["action_cursor"]
         a = pending[cur]
         if a["type"] == "send_customer_message" and not a.get("edited"):
-            facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]))
+            facts = build_facts(state["receipts"], passages_from_receipts(state["receipts"]), state.get("submitted_at"))
             credit, cref = _outcome(state, "issue_credit")
             refund, rref = _outcome(state, "issue_refund")
             text = render_message(facts, state.get("customer_name", ""), credit=credit, refund=refund,
@@ -395,7 +395,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
             dec = dec.model_copy(update={"customer_draft": a["payload"]["text"],
                                          "proposed_actions": [ProposedAction.model_validate(x) for x in pending]})
             executed_types = {e["type"] for e in state.get("executed", []) if e.get("ok")}
-            res = verify(dec, state["receipts"], state["customer_id"], executed_types)
+            res = verify(dec, state["receipts"], state["customer_id"], executed_types, state.get("submitted_at"))
             if not res.ok:
                 failures = [f.to_dict() for f in res.failures]
                 ev(state["run_id"], "approval", "verification_failed", {"failures": failures, "stage": "message_finalization"})
@@ -446,7 +446,7 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
             "proposed_actions": [ProposedAction.model_validate(x) for x in pending],
             "customer_draft": new_payload["text"] if a["type"] == "send_customer_message" else dec.customer_draft})
         executed_types = {e["type"] for e in state.get("executed", []) if e.get("ok")}
-        res = verify(dec, state["receipts"], state["customer_id"], executed_types)
+        res = verify(dec, state["receipts"], state["customer_id"], executed_types, state.get("submitted_at"))
         if not res.ok:
             ev(state["run_id"], "approval", "verification_failed",
                {"failures": [f.to_dict() for f in res.failures], "stage": "revision", "kept_original": True})
