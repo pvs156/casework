@@ -75,11 +75,20 @@ export function authHeaders(): Record<string, string> {
   return s ? { Authorization: `Bearer ${s.token}` } : {};
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+let reauth: (() => Promise<boolean>) | null = null;
+/** The session provider registers a re-login so a stale demo token (e.g. after the demo DB was re-seeded) self-heals. */
+export function setReauth(fn: (() => Promise<boolean>) | null): void {
+  reauth = fn;
+}
+
+async function request<T>(path: string, init: RequestInit = {}, retried = false): Promise<T> {
   const res = await fetch(`${API}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...authHeaders(), ...(init.headers ?? {}) },
   });
+  if (res.status === 401 && !retried && reauth && path !== "/api/demo/login" && (await reauth())) {
+    return request<T>(path, init, true); // one retry with the fresh token
+  }
   if (!res.ok) {
     let body: any = {};
     try {

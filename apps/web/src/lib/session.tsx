@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { API, api, getSession, setSession, type Role, type Session } from "./api";
+import { API, api, getSession, setReauth, setSession, type Role, type Session } from "./api";
 
 interface Ctx {
   session: Session | null;
@@ -29,6 +29,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } finally {
       setReady(true);
     }
+  }, []);
+
+  useEffect(() => {
+    setReauth(async () => {
+      try {
+        const s = await api.login(getSession()?.role ?? "support_operator");
+        setSession(s);
+        setSess(s);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    return () => setReauth(null);
   }, []);
 
   useEffect(() => {
