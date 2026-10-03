@@ -2,6 +2,7 @@
 
 import type { Passage, Receipt, Run } from "@/lib/api";
 import { day, dayTime, formatMoney, lateDays } from "@/lib/format";
+import { LazyJson } from "./LazyJson";
 import { StatusBadge } from "./StatusBadge";
 
 function latest(run: Run, tool: string): Receipt | undefined {
@@ -9,13 +10,8 @@ function latest(run: Run, tool: string): Receipt | undefined {
 }
 
 function Raw({ r }: { r: Receipt }) {
-  return (
-    <details className="raw">
-      <summary>View receipt {r.receipt_id}</summary>
-      <pre>{JSON.stringify(r.response, null, 2)}</pre>
-      <small className="muted">response hash {r.response_hash.slice(0, 19)}…</small>
-    </details>
-  );
+  return <LazyJson summary={`View receipt ${r.receipt_id}`} value={r.response}
+    footer={<small className="muted">response hash {r.response_hash.slice(0, 19)}…</small>} />;
 }
 
 export function EvidencePanel({ run }: { run: Run }) {
@@ -151,7 +147,7 @@ function OtherReceipts({ run, shown }: { run: Run; shown: Set<string> }) {
         {rest.map((r) => (
           <li key={r.receipt_id} id={r.receipt_id}>
             <code>{r.receipt_id}</code> · {r.tool}
-            <details className="raw"><summary>response</summary><pre>{JSON.stringify(r.response, null, 2)}</pre></details>
+            <LazyJson summary="response" value={r.response} />
           </li>
         ))}
       </ul>

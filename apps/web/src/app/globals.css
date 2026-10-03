@@ -153,6 +153,8 @@ th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line
 .floor-list .station { width: 100%; flex-direction: row; gap: 10px; text-align: left; justify-content: flex-start; flex-wrap: wrap; }
 .station-panel h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .replay-bar { margin-bottom: 10px; }
+.tour { margin-bottom: 10px; border-left: 5px solid var(--brand); }
+.tour-title { margin: 2px 0 6px; font-size: 1.15rem; }
 @media (max-width: 860px) {
   .floor-grid { grid-template-columns: 1fr; }
   .floor-scale { display: none; }

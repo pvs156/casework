@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { EventEnvelope, Run } from "@/lib/api";
+import type { TourStep } from "@/lib/tour";
 import { SPEEDS, useReplay } from "@/lib/useReplay";
 import {
   STATE_LABEL, deriveFloor, parallelWith, visibleStations, type FloorModel, type StationId, type StationState, type StationView,
 } from "@/lib/floor";
+import { LazyJson } from "./LazyJson";
 import { StationSprite } from "./Pixel";
 
 /** Canvas coordinates (1000 x 520). The picture is a view of the recorded events, not a separate simulation. */
@@ -156,7 +158,7 @@ export function StationPanel({ model, id, run }: { model: FloorModel; id: Statio
               {t.error ? "✕" : "✓"} <strong>{t.tool}</strong>{t.error ? ` failed: ${t.error}` : ""}{t.ms !== undefined ? ` · ${t.ms} ms` : ""}
               {t.why && <div className="small muted">{t.why}</div>}
               {t.receiptId && <a className="chip" href={`#${t.receiptId}`}>{t.receiptId}</a>}
-              <details className="raw"><summary>request</summary><pre>{JSON.stringify(t.args ?? {}, null, 2)}</pre></details>
+              <LazyJson summary="request" value={t.args ?? {}} />
             </li>
           ))}
         </ul></>)}
@@ -170,7 +172,7 @@ export function StationPanel({ model, id, run }: { model: FloorModel; id: Statio
           <li key={o.id}>{o.resolved ? "✓ Resolved" : "! Open"}: “{o.text}”{o.resolution && <div className="small">{o.resolution}</div>}</li>))}</ul></>)}
       {v.notes.length > 0 && (<><h4>Notes</h4><ul>{v.notes.map((n, i) => <li key={i} className="small">{n}</li>)}</ul></>)}
       {v.events.length > 0 && (
-        <details className="raw"><summary>raw events ({v.events.length})</summary><pre>{JSON.stringify(v.events.map((e) => ({ seq: e.sequence, type: e.type, ...e.payload })), null, 2)}</pre></details>)}
+        <LazyJson summary={`raw events (${v.events.length})`} value={v.events.map((e) => ({ seq: e.sequence, type: e.type, ...e.payload }))} />)}
       {v.state === "idle" && v.events.length === 0 && <p className="muted small">{model.finished ? "This station was not reached in this run." : "Nothing recorded yet."}</p>}
       {run?.variant === "single" && v.meta.id === "single" && <p className="small muted">Baseline variant: no skeptic and no separate specialists.</p>}
     </aside>
@@ -178,13 +180,44 @@ export function StationPanel({ model, id, run }: { model: FloorModel; id: Statio
 }
 
 /** The whole workspace: floor + station panel + (in replay mode) transport controls. */
-export function FloorWorkspace({ events, run, mode, label }: { events: EventEnvelope[]; run: Run | null; mode: "live" | "replay"; label?: string }) {
+export function FloorWorkspace({ events, run, mode, label, tour }: {
+  events: EventEnvelope[]; run: Run | null; mode: "live" | "replay"; label?: string; tour?: TourStep[];
+}) {
   const replay = useReplay(events.length);
   const [selected, setSelected] = useState<StationId | null>(null);
   const visible = useMemo(() => (mode === "replay" ? events.slice(0, replay.cursor) : events), [events, mode, replay.cursor]);
   const model = useMemo(() => deriveFloor(visible, run), [visible, run]);
+  const [step, setStep] = useState<number | null>(null);
+  const goTo = (i: number) => {
+    if (!tour) return;
+    const s = tour[i];
+    setStep(i);
+    replay.seek(s.cursor);
+    setSelected(s.station);
+  };
   return (
     <div className="floor-workspace">
+      {mode === "replay" && tour && tour.length > 0 && (
+        <section className="card tour" aria-label="Guided walkthrough">
+          {step === null ? (
+            <div className="row">
+              <div className="grow"><strong>Guided walkthrough.</strong> <span className="small">{tour.length} steps through Maya's case: the claim, the pending authorization, the skeptic's challenge, the verifier, and the lead's approval of a simulated credit.</span></div>
+              <button type="button" className="btn btn-primary" onClick={() => goTo(0)}>Start the walkthrough</button>
+            </div>
+          ) : (
+            <>
+              <p className="small muted">Step {step + 1} of {tour.length}</p>
+              <h2 className="tour-title">{tour[step].title}</h2>
+              <p>{tour[step].text}</p>
+              <div className="row">
+                <button type="button" className="btn" onClick={() => goTo(step - 1)} disabled={step === 0}>Back</button>
+                <button type="button" className="btn btn-primary" onClick={() => goTo(step + 1)} disabled={step === tour.length - 1}>Next</button>
+                <button type="button" className="btn" onClick={() => setStep(null)}>Close walkthrough</button>
+              </div>
+            </>
+          )}
+        </section>
+      )}
       {mode === "replay" ? (
         <div className="card replay-bar" role="group" aria-label="Replay controls">
           <p className="small"><strong>Replay</strong>{label ? ` of ${label}` : ""}. Events are shown at a fixed pace, not real time; recorded durations are in the station panel.</p>

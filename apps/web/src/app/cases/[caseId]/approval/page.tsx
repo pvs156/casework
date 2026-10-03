@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ActionReview, type Decide } from "@/components/ActionReview";
+import { LazyJson } from "@/components/LazyJson";
 import { StatusBadge } from "@/components/StatusBadge";
 import { api, ApiError } from "@/lib/api";
 import { useCase } from "@/lib/CaseContext";
@@ -94,7 +95,7 @@ export default function Approval() {
         <ul className="plain small receipts">
           {run.receipts.map((r) => (
             <li id={r.receipt_id} key={r.receipt_id}><code>{r.receipt_id}</code> · {r.tool}
-              <details className="raw"><summary>response</summary><pre>{JSON.stringify(r.response, null, 2)}</pre></details></li>
+              <LazyJson summary="response" value={r.response} /></li>
           ))}
         </ul>
       </aside>

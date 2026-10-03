@@ -6,6 +6,7 @@ import { DecisionView } from "@/components/DecisionView";
 import { EvidencePanel } from "@/components/Evidence";
 import { FloorWorkspace } from "@/components/Floor";
 import type { EventEnvelope, Run } from "@/lib/api";
+import { buildTour } from "@/lib/tour";
 
 interface Recording { meta: { title: string; recorded_at: string; provider: string; data: string; note: string }; run: Run; events: EventEnvelope[] }
 
@@ -26,7 +27,7 @@ export default function ReplayPage() {
         <strong>Recorded replay, not a live system.</strong> {rec.meta.note} Provider: {rec.meta.provider}. Data: {rec.meta.data}. Recorded {rec.meta.recorded_at.slice(0, 10)}.
         {" "}Click any station to see its real tool calls, receipts and objections.
       </p>
-      <FloorWorkspace events={rec.events} run={rec.run} mode="replay" label={rec.meta.title} />
+      <FloorWorkspace events={rec.events} run={rec.run} mode="replay" label={rec.meta.title} tour={buildTour(rec.events)} />
       <h2 className="gap">What it decided</h2>
       <div className="decision-grid">
         <DecisionView run={rec.run} events={rec.events} />

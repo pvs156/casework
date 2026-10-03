@@ -2,6 +2,7 @@
 
 import type { EventEnvelope, Run } from "@/lib/api";
 import { ACTION_LABEL, NODE_LABEL } from "@/lib/format";
+import { LazyJson } from "./LazyJson";
 
 export interface Entry {
   key: string; node: string; icon: string; tone: "ok" | "warn" | "bad" | "info" | "muted"; title: string;
@@ -110,7 +111,7 @@ export function Timeline({ events }: { events: EventEnvelope[] }) {
                   {(en.chips || en.meta) && <div className="chips">
                     {en.chips?.map((c) => <a key={c} className="chip" href={`#${c}`}>{c}</a>)}
                     {en.meta?.map((m) => <span key={m} className="chip chip-plain">{m}</span>)}</div>}
-                  <details className="raw"><summary>raw</summary><pre>{JSON.stringify(en.raw, null, 2)}</pre></details>
+                  <LazyJson summary="raw" value={en.raw} />
                 </div>
               </li>
             ))}
