@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -59,10 +60,20 @@ def create_app(settings: Settings | None = None, service: RunService | None = No
     settings = settings or get_settings()
     engine = engine or (service.engine if service else make_engine(settings.database_url))
     if service is None:
-        service = RunService(engine, make_provider(settings.provider), settings.runtime_dir, limits=settings.limits)
-    app = FastAPI(title="Casework", version="0.1.0")
+        service = RunService(engine, make_provider(settings.provider), settings.runtime_dir, limits=settings.limits,
+                             tools=settings.tools, database_url=settings.database_url)
+        if service.client is not None and hasattr(service.client, "warm_up"):
+            service.client.warm_up()  # start the per-role MCP servers before the first request
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        yield
+        app.state.bg.shutdown()  # stop workers, then close MCP sessions and the checkpoint connection
+        service.close()
+
+    app = FastAPI(title="Casework", version="0.1.0", lifespan=lifespan)
     app.state.engine, app.state.settings, app.state.service = engine, settings, service
     app.state.bg = Background()
+
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
                        allow_methods=["*"], allow_headers=["*"], allow_credentials=False)
 

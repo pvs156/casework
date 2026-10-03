@@ -1,0 +1,26 @@
+{
+  "inprocess": {
+    "mode": "inprocess",
+    "runs": 10,
+    "startup_ms_once": 2.5,
+    "calls": 120,
+    "call_ms_median": 5.695,
+    "call_ms_p95": 26.49,
+    "run_ms_median": 414.2,
+    "run_ms_p95": 498.192
+  },
+  "mcp": {
+    "mode": "mcp",
+    "runs": 10,
+    "startup_ms_once": 6366.9,
+    "calls": 120,
+    "call_ms_median": 9.09,
+    "call_ms_p95": 21.52,
+    "run_ms_median": 380.6,
+    "run_ms_p95": 467.676
+  },
+  "added_per_call_ms_median": 3.395,
+  "added_per_run_ms_median": -33.6,
+  "run_slowdown_x": 0.92,
+  "conditions": "same machine, fake provider (no model latency), SQLite, Maya case (drive + 2 approvals), first run discarded; times are wall-clock ms and noisy"
+}

@@ -9,7 +9,7 @@ Everything is synthetic and local: no real merchant, payment processor, email pr
 ## What it demonstrates
 
 - **Orchestration:** Python + LangGraph with typed state, parallel reads, a conditional skeptic, bounded retries/budgets, durable checkpoints and `interrupt()`-based approval.
-- **A real tool boundary:** one `ToolServer` owns customer scoping, caller-role permissions, receipts, approval tokens and idempotency. It is exposed in-process to the graph and as an **MCP stdio server** (one process per caller role, context supplied out of band, never as a tool argument).
+- **A real tool boundary:** one `ToolServer` owns customer scoping, caller-role permissions, receipts, approval tokens and idempotency. In the demo it is reached **only over MCP**: one persistent stdio MCP server per caller role (so the tool list a role sees is exactly what it may call), with the run's service context sent out of band in the MCP request metadata, never as a tool argument. An in-process client over the same class exists for fast unit tests and the evaluation harness.
 - **Bounded autonomy:** `issue_credit`, `issue_refund` and `send_customer_message` need a server-issued, single-use, 15-minute approval token bound to the exact payload hash. Prompts cannot override this.
 - **Deterministic verifier:** IDs, amounts/currency, policy applicability by effective date, citations, action allowlist, approval flags and completion claims are checked in code. A model can never waive a failed rule.
 - **Evidence you can inspect:** every claim cites a receipt or policy passage; the UI shows the agent timeline, tool receipts, the skeptic's challenge beside the claim it challenged, and an audit trail.
@@ -44,7 +44,7 @@ Copy `.env.example`. The default is keyless: `CASEWORK_PROVIDER=fake` uses a det
 ## Tests and evaluation
 
 ```bash
-.venv/Scripts/python -m pytest                       # 151 tests: contracts, scoping, approvals, idempotency, policy versions, graph safety, API, eval
+.venv/Scripts/python -m pytest                       # 144 tests: contracts, scoping, approvals, idempotency, policy versions, graph safety, MCP end to end, API, eval
 cd apps/web && npm test && npx tsc --noEmit          # 20 component tests
 .venv/Scripts/python -m casework.cli seed-eval       # regenerate the 48-case set (deterministic)
 .venv/Scripts/python -m casework.cli verify-seed --labels --database-url sqlite:///data/eval/eval_fixtures.db
@@ -71,10 +71,23 @@ Dataset: 48 cases / 12 templates / 4 variants each; 32 dev cases (8 templates), 
 
 All four variants (rules, single-agent, multi-agent, multi-agent without skeptic) tie on every case. What differs is cost: per case, the multi-agent path used about 3.8–5.0 model calls versus 0.7–1.0 for single-agent, with 1.1–1.7× the latency across the two runs (local fake-provider timings, noisy, no network). The PRD's targets (≥90% route/refund accuracy, zero violations) are met on this offline set, but a live-model evaluation has **not** been run.
 
+### Cost of routing tools over MCP
+
+Measured with `python scripts/measure_mcp_latency.py` (Maya, drive plus two approvals, fake provider so no model latency, 10 runs per mode after a discarded warm-up; raw numbers in [docs/results/mcp-latency.json](docs/results/mcp-latency.json)). Two measurement sessions on one Windows machine:
+
+| | In-process | MCP stdio |
+| --- | --- | --- |
+| Median per tool call | 5.1–5.7 ms | 6.7–9.1 ms (**+1.7 to +3.4 ms**) |
+| Median whole run | 366–414 ms | 309–381 ms (no measurable slowdown; MCP was faster in both sessions, plausibly because database work moves out of the process running the parallel branches, but I did not isolate the cause) |
+| One-time start-up (6 role servers) | none | 13.4 s sequential, 6.4 s after starting them concurrently (done once at API start) |
+
+Timings are noisy local wall-clock numbers. With a real model, per-call overhead will be small next to model latency.
+
 ### Failure analysis
 
 The offline run has no failing cases, so there are no model failures to analyze. These are the real defects the evaluation and tests surfaced while building, all fixed:
 
+0. **Error text from MCP was mis-parsed.** The SDK prefixes tool errors with `Error executing tool X:`, so the first MCP client read every `not_found` as `invalid_argument` and a foreign-order case escalated instead of asking for clarification. The MCP end-to-end test caught it; fixed.
 1. **Execution-time escalation threw away the verified decision.** When an approval expired or a record changed after approval, the graph replaced the decision with a bare escalation, so the reviewer lost the evidence and the scorer mis-labelled the route. Now the verified decision is kept and only the status changes.
 2. **`paired()` comparison returned lists instead of counts** (a dict-key collision), so win/loss tallies were wrong until a test asserted the totals.
 3. **Edited messages were silently reverted.** A lead's revision was overwritten when the approval step re-rendered the template. Edited actions are now flagged and kept.
@@ -90,7 +103,7 @@ flowchart TB
   UI[Next.js workbench] -->|REST + SSE| API[FastAPI]
   API --> G[LangGraph run graph]
   G --> P[Provider: fake or Claude]
-  G --> T[ToolServer: scope, roles, receipts, approvals, idempotency]
+  G -->|MCP stdio, one session per role| T[ToolServer: scope, roles, receipts, approvals, idempotency]
   T --> DB[(SQLite or PostgreSQL store)]
   G --> C[(Checkpoints and events)]
 ```
@@ -115,9 +128,10 @@ Source layout: `src/casework/{contracts,store,policy,tools,agent,api,evaluation}
 
 ## Known limits and deviations
 
+- **Faults and the call log are in-process only.** Fault injection and per-call logging live in the in-process `ToolServer`, so the eval harness runs in that mode; the MCP path is covered by its own end-to-end tests (reads, skeptic follow-up, approval, idempotent write and replay, scoping, forged resume, restart), not by the 48-case set.
 - **No live-model run.** The Claude provider is implemented and unit-tested against a stub only; live accuracy, cost and latency are unmeasured.
 - **SQLite only, in practice.** The build machine had no Docker or Postgres. The store goes through SQLAlchemy, but it has never run against PostgreSQL, the checkpointer is `SqliteSaver` only (no `PostgresSaver` code exists, just the `make_saver` swap point), and `docker-compose.yml` is untested. The PRD's durable-PostgreSQL-checkpoint requirement is **not** demonstrated.
-- **The graph does not call tools over MCP.** It calls the same `ToolServer` in-process. A separate stdio MCP server wraps that class and is integration-tested (role-scoped tool list, no context argument, scoped reads), but no end-to-end run goes through it. So "MCP as the only operational tool route" in the architecture spec is **not** met; what is true is that every tool call, over either path, goes through one enforcement class.
+- **MCP is the demo route, not the only code path.** `CASEWORK_TOOLS=mcp` (the default for `serve`) sends every read and write over MCP stdio. `CASEWORK_TOOLS=inprocess` calls the same `ToolServer` directly; unit tests and the evaluation harness use it because fault injection and the call log live in-process. Model providers never see the transport either way.
 - **Synthetic, small set.** 16 held-out cases cannot support production claims. The label author and the fake provider's author are the same person; there was no second reviewer.
 - **Auth is a local demo:** seeded bearer tokens and a role switch only. Seeded tokens are generated by `seed-demo` into a git-ignored file.
 - **Case status `new`** is an added pre-run label for inbox display; run states follow the PRD.

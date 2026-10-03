@@ -43,6 +43,7 @@ class Settings:
     )
     provider: str = field(default_factory=lambda: _env("CASEWORK_PROVIDER", "fake"))
     model: str = field(default_factory=lambda: _env("CASEWORK_MODEL", "claude-sonnet-5-5"))
+    tools: str = field(default_factory=lambda: _env("CASEWORK_TOOLS", "mcp"))
     demo_mode: bool = field(default_factory=lambda: _env("CASEWORK_DEMO_MODE", "1") == "1")
     credentials_file: Path = field(
         default_factory=lambda: Path(_env("CASEWORK_CREDENTIALS_FILE", str(ROOT / "data" / ".demo_credentials.json")))

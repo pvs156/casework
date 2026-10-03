@@ -26,6 +26,7 @@ from ..contracts.models import CaseStatus
 from ..store import schema as s
 from ..store.db import iso
 from ..tools import approvals
+from ..tools.client import ToolClient
 from ..tools.server import FaultConfig, ToolServer, utcnow
 from .graph import VARIANTS, build_graph
 from .provider import Provider
@@ -44,7 +45,8 @@ class RunService:
     def __init__(
         self, engine: Engine, provider: Provider, runtime_dir: Path, *, variant: str = "multi",
         clock: Callable[[], datetime] = utcnow, limits: Limits | None = None, faults: list[FaultConfig] | None = None,
-        refund_enabled: bool = True, sleep: Callable[[float], None] = time.sleep,
+        refund_enabled: bool = True, sleep: Callable[[float], None] = time.sleep, tools: str = "inprocess",
+        database_url: str | None = None,
     ) -> None:
         self.engine, self.provider, self.clock = engine, provider, clock
         self.default_variant = variant
@@ -54,8 +56,22 @@ class RunService:
         self.saver, self._conn = make_saver(runtime_dir)
         self.sleep = sleep
         self._graphs: dict[str, object] = {}
+        self.tools_mode = tools
+        self.client: ToolClient | None = None
+        if tools == "mcp":
+            # Demo path: every tool call goes over MCP stdio, one persistent session per caller role. Fault injection
+            # and the in-process call_log live only in the in-process mode (used by unit tests and the eval harness).
+            if faults or not refund_enabled:
+                raise ValueError("fault injection / flags are only supported with tools='inprocess'")
+            from ..tools.mcp_client import McpToolClient
+
+            self.client = McpToolClient(database_url or str(engine.url.render_as_string(hide_password=False)))
+        elif tools != "inprocess":
+            raise ValueError(f"unknown tools mode: {tools}")
 
     def close(self) -> None:
+        if self.client is not None and hasattr(self.client, "close"):
+            self.client.close()
         self._conn.close()
 
     # ------------------------------------------------------------------ graphs / config
@@ -64,7 +80,7 @@ class RunService:
             raise ValueError(f"unknown variant: {variant}")
         if variant not in self._graphs:
             deps = Deps(engine=self.engine, provider=self.provider, server=self.server, limits=self.limits,
-                        clock=self.clock, variant=variant, events=self.events, sleep=self.sleep)
+                        clock=self.clock, variant=variant, events=self.events, sleep=self.sleep, client=self.client)
             self._graphs[variant] = build_graph(deps, self.saver)
         return self._graphs[variant]
 

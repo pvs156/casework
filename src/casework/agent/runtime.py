@@ -15,7 +15,7 @@ from ..config import Limits
 from ..contracts.models import SCHEMA_VERSION, Usage
 from ..store import schema as s
 from ..store.db import iso
-from ..tools.client import InProcessClient, RetryingClient
+from ..tools.client import RetryingClient, ToolClient
 from ..tools.context import ServiceContext
 from ..tools.server import ToolServer
 from .provider import Provider
@@ -63,6 +63,7 @@ class Deps:
     clock: Callable[[], datetime]
     variant: str
     events: EventStore
+    client: ToolClient | None = None  # InProcessClient or McpToolClient; None falls back to in-process
     sleep: Callable[[float], None] = time.sleep
     max_retries: int = 2
     extra: dict = field(default_factory=dict)
@@ -131,8 +132,10 @@ def call_tool(deps: Deps, state: dict, nb: NodeBudget, caller: str, tool: str, a
     def on_attempt(a: dict) -> None:
         deps.events.emit(run_id, node, "tool_returned", {"caller": caller, **a})
 
-    client = RetryingClient(InProcessClient(deps.server), max_retries=deps.max_retries, sleep=deps.sleep,
-                            on_attempt=on_attempt)
+    from ..tools.client import InProcessClient
+
+    base = deps.client or InProcessClient(deps.server)
+    client = RetryingClient(base, max_retries=deps.max_retries, sleep=deps.sleep, on_attempt=on_attempt)
     out = client.call(deps.ctx(state), caller, tool, args)
     nb.receipts[out["receipt_id"]] = {"tool": tool, "request": args, "response": out}
     return out
