@@ -59,8 +59,8 @@ Copy `.env.example`. The default is keyless: `CASEWORK_PROVIDER=fake` uses a det
 ## Tests and evaluation
 
 ```bash
-.venv/Scripts/python -m pytest                       # 193 tests: contracts, scoping, approvals, idempotency, policy versions, graph safety, MCP end to end, providers, API, eval, replay
-cd apps/web && npm test && npx tsc --noEmit          # 44 UI tests (components, the floor, replay)
+.venv/Scripts/python -m pytest                       # 206 tests: contracts, scoping, approvals, idempotency, policy versions, graph safety, MCP end to end, providers, API, eval, replay
+cd apps/web && npm test && npx tsc --noEmit          # 56 UI tests (components, the floor, replay, tour, session recovery, dead-link guard)
 .venv/Scripts/python -m casework.cli seed-eval       # regenerate the 48-case set (deterministic)
 .venv/Scripts/python -m casework.cli verify-seed --labels --database-url sqlite:///data/eval/eval_fixtures.db
 .venv/Scripts/python -m casework.cli eval --variant all --split dev
