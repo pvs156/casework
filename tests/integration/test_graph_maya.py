@@ -1,3 +1,5 @@
+import json
+
 
 from sqlalchemy import select
 
@@ -138,3 +140,13 @@ def test_multi_no_skeptic_ablation_skips_with_reason(make_service, engine):
     svc.drive(run_id)
     st = svc.get_state(run_id)
     assert st["skeptic_plan"].startswith("skip:ablation") and not st["objections"]
+
+
+def test_events_and_state_exports_never_contain_an_approval_token(svc, engine):
+    case_id, run_id = start_maya(svc, engine)
+    decide(svc, run_id, "approve")
+    decide(svc, run_id, "reject", "x")
+    blob = json.dumps(svc.events.list(run_id)) + json.dumps(svc.replay(run_id), default=str)
+    assert "tok_" not in blob and "approval_token" not in blob.replace('"approval_token": "[redacted]"', "")
+    write_req = [e for e in svc.events.list(run_id) if e["type"] == "tool_requested" and e["payload"]["tool"] == "issue_credit"][0]
+    assert write_req["payload"]["args"]["approval_token"] == "[redacted]"

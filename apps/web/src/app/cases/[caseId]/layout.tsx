@@ -10,6 +10,7 @@ import { CaseProvider, useCase } from "@/lib/CaseContext";
 
 const TABS = [
   { slug: "investigation", label: "Investigation" },
+  { slug: "floor", label: "Floor" },
   { slug: "decision", label: "Decision" },
   { slug: "approval", label: "Approval and audit" },
 ];

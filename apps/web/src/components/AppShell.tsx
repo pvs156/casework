@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Role } from "@/lib/api";
 import { SessionProvider, useSession } from "@/lib/session";
@@ -12,7 +13,8 @@ function Header() {
       <Link href="/" className="brand">Casework</Link>
       <span className="badge badge-muted" title="All people, orders and payments are fictional">Fictional data</span>
       <span className="spacer" />
-      <label className="demo-role">
+      <Link href="/replay" className="small">Watch a recorded run</Link>
+      {session && <label className="demo-role">
         <span className="small muted">Demo (not real auth): </span>
         <select
           aria-label="Demo role"
@@ -22,13 +24,15 @@ function Header() {
           <option value="support_operator">operator</option>
           <option value="support_lead">support lead</option>
         </select>
-      </label>
+      </label>}
     </header>
   );
 }
 
 function Gate({ children }: { children: ReactNode }) {
   const { session, ready, error } = useSession();
+  const path = usePathname();
+  if (path === "/replay") return <>{children}</>; // the recorded replay needs no API and no sign-in
   if (!ready) return <p className="muted pad">Signing in to the demo…</p>;
   if (error || !session) return <p className="banner banner-bad pad" role="alert">{error ?? "Not signed in."}</p>;
   // re-mount on role change so every view refetches with the new permissions

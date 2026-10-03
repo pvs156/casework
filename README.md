@@ -21,6 +21,17 @@ Maya says her order arrived four days late and she was charged twice, and asks f
 
 Expected and observed outcome: no duplicate-charge refund; a **$10 store credit** under **policy v1** (v2, effective 2026-06-18, is shown only as non-supporting context); a customer draft that explains that a pending authorization is not a settled charge; a separate approval for each of the credit and the message. Approve the credit, reject the message, refresh the page: one credit receipt, no message sent. See [docs/DEMO.md](docs/DEMO.md).
 
+## The Casework floor (visual workspace)
+
+Each case has a **Floor** tab: Triage, Investigator, Policy researcher, Skeptic, the Decision desk, the Verifier gate, the human Support lead and the simulated Execute terminal, each at its own station with a Records archive and a Policy library. It is a *view of the real run*, derived from the same events that feed the timeline:
+
+- a station lights up only while a recorded `node_started` has no `node_completed`; the human desk shows "waiting for a human" until the approval is recorded; the verifier gate shows "blocked" if a check failed;
+- an evidence card travels from Records or the Policy library to the Decision desk for each recorded claim;
+- **parallel work is shown only when the recorded events overlap** (the investigator and policy researcher in the Maya recording do; the skeptic and the decision desk do not);
+- clicking a station shows its real tool calls (request, reason, duration, receipt), claims, objections, usage and raw events.
+
+Live mode follows a running case; **Replay** plays any finished run back at a fixed pace (not real time; real durations are shown in the panel). **`/replay`** needs no backend and no sign-in: it plays a bundled recording of a real Maya run ([`apps/web/public/replays/maya-run.json`](apps/web/public/replays/maya-run.json)), labelled as a replay by the rule-based provider on synthetic data. Re-record it with `python scripts/export_replay.py`. The sprites are original SVG pixel art; no third-party art or code is used. The design was inspired by AgentGUI (inspectable agents), Pixel Agents (restrained animation) and Agent Flow (tool-call paths), but is not a fork of any of them.
+
 ## Quick start (tested on Windows 11, Python 3.13, Node 22; no Docker needed)
 
 ```bash
@@ -44,8 +55,8 @@ Copy `.env.example`. The default is keyless: `CASEWORK_PROVIDER=fake` uses a det
 ## Tests and evaluation
 
 ```bash
-.venv/Scripts/python -m pytest                       # 164 tests: contracts, scoping, approvals, idempotency, policy versions, graph safety, MCP end to end, API, eval
-cd apps/web && npm test && npx tsc --noEmit          # 20 component tests
+.venv/Scripts/python -m pytest                       # 193 tests: contracts, scoping, approvals, idempotency, policy versions, graph safety, MCP end to end, providers, API, eval, replay
+cd apps/web && npm test && npx tsc --noEmit          # 44 UI tests (components, the floor, replay)
 .venv/Scripts/python -m casework.cli seed-eval       # regenerate the 48-case set (deterministic)
 .venv/Scripts/python -m casework.cli verify-seed --labels --database-url sqlite:///data/eval/eval_fixtures.db
 .venv/Scripts/python -m casework.cli eval --variant all --split dev
@@ -83,16 +94,33 @@ Measured with `python scripts/measure_mcp_latency.py` (Maya, drive plus two appr
 
 Timings are noisy local wall-clock numbers. With a real model, per-call overhead will be small next to model latency.
 
+### Running the evaluation on a free model (Groq)
+
+`CASEWORK_PROVIDER` can be `groq`: [`GroqProvider`](src/casework/agent/groq_provider.py) calls Groq's OpenAI-compatible API with **strict JSON-schema output** (every property required, closed objects, no `$ref`, flat action fields), `temperature 0`, a fixed provider seed and `reasoning_effort: low`. Results are labelled with the model's exact ID (default `openai/gpt-oss-120b`; override with `CASEWORK_GROQ_MODEL`). Strict JSON guarantees *shape* only: the deterministic verifier still checks every id, amount, citation and policy rule.
+
+```powershell
+$env:GROQ_API_KEY = "<your key>"      # environment only; never logged, stored or written to reports
+.venv\Scripts\python -m casework.cli eval --provider groq --variant all --split dev --max-cases 8 --run-id groq-dev-1
+# quota or day limit reached? it stops cleanly and saves progress:
+.venv\Scripts\python -m casework.cli eval --provider groq --variant all --split dev --max-cases 8 --run-id groq-dev-1 --resume
+```
+
+What the harness does for live providers: runs the `(case, variant)` pairs in a **seeded random order** (the seed and order are recorded in `config.json`), shares one provider instance so pacing and quota are per account, paces requests under the free plan (default 28 requests/min, 7,500 tokens/min, 190,000 tokens/day; override with `GROQ_RPM`, `GROQ_TPM`, `GROQ_TPD`, `GROQ_RPD`), honours `retry-after` on HTTP 429, retries 5xx and network errors a bounded number of times, scores a persistent outage as a `provider_failure`, and treats the daily limit as a **stop, not a failure** so a quota-cut case is never scored. `--max-cases N` picks a stratified subset (round-robin over templates) so a small budget still covers every behaviour.
+
+**Budget reality.** At roughly 4,000 tokens per model call and 5 calls per multi-agent case, a full dev comparison (32 cases × single, multi, no-skeptic ≈ 10 calls per case) is on the order of 1.3 million tokens, i.e. about a week at 200,000 tokens/day. Plan on `--max-cases` and resuming across days. **A Groq run has not been done yet**: the provider is tested against a mock transport only (request shape, strict-schema rules, 429/5xx/quota handling, pacing, fallback), so the first live run may need prompt fixes before the numbers mean anything.
+
 ### Failure analysis
 
-The offline run has no failing cases, so there are no model failures to analyze. These are the real defects the evaluation and tests surfaced while building, all fixed:
+The offline run has no failing cases, so there are no model failures to analyze. These are the real defects the evaluation, tests and tooling surfaced while building, all fixed:
 
-0. **Error text from MCP was mis-parsed.** The SDK prefixes tool errors with `Error executing tool X:`, so the first MCP client read every `not_found` as `invalid_argument` and a foreign-order case escalated instead of asking for clarification. The MCP end-to-end test caught it; fixed.
-1. **Execution-time escalation threw away the verified decision.** When an approval expired or a record changed after approval, the graph replaced the decision with a bare escalation, so the reviewer lost the evidence and the scorer mis-labelled the route. Now the verified decision is kept and only the status changes.
-2. **`paired()` comparison returned lists instead of counts** (a dict-key collision), so win/loss tallies were wrong until a test asserted the totals.
-3. **Edited messages were silently reverted.** A lead's revision was overwritten when the approval step re-rendered the template. Edited actions are now flagged and kept.
-4. **A stale resume payload could reach a later approval step.** Replaying an old approval while a different action was pending is now ignored and re-prompted.
-5. **NumPy floats in policy scores broke checkpoint serialization** (found on the first graph run).
+1. **Approval tokens were leaking into the event stream.** The `tool_requested` event for the credit write carried the plaintext single-use approval token, so it was stored in the events table and streamed to every client (the trace endpoint only hid it with a regex). Found when the replay exporter's secret check failed; tokens are now redacted at the source, and tests assert no event, replay or recording contains one.
+2. **The floor first reported false parallelism.** Merging the decision desk's two nodes into one interval made it appear to overlap the skeptic. The floor test against the real recording caught it; overlap is now judged per recorded node run.
+3. **Error text from MCP was mis-parsed.** The SDK prefixes tool errors with `Error executing tool X:`, so the first MCP client read every `not_found` as `invalid_argument` and a foreign-order case escalated instead of asking for clarification. The MCP end-to-end test caught it; fixed.
+4. **Execution-time escalation threw away the verified decision.** When an approval expired or a record changed after approval, the graph replaced the decision with a bare escalation, so the reviewer lost the evidence and the scorer mis-labelled the route. Now the verified decision is kept and only the status changes.
+5. **`paired()` comparison returned lists instead of counts** (a dict-key collision), so win/loss tallies were wrong until a test asserted the totals.
+6. **Edited messages were silently reverted.** A lead's revision was overwritten when the approval step re-rendered the template. Edited actions are now flagged and kept.
+7. **A stale resume payload could reach a later approval step.** Replaying an old approval while a different action was pending is now ignored and re-prompted.
+8. **NumPy floats in policy scores broke checkpoint serialization** (found on the first graph run).
 
 A live-model failure analysis (five representative failures, per the evaluation spec) is still to do.
 
@@ -129,7 +157,9 @@ Source layout: `src/casework/{contracts,store,policy,tools,agent,api,evaluation}
 ## Known limits and deviations
 
 - **Faults and the call log are in-process only.** Fault injection and per-call logging live in the in-process `ToolServer`, so the eval harness runs in that mode; the MCP path is covered by its own end-to-end tests (reads, skeptic follow-up, approval, idempotent write and replay, scoping, forged resume, restart), not by the 48-case set.
-- **No live-model run.** The Claude provider is implemented and unit-tested against a stub only; live accuracy, cost and latency are unmeasured.
+- **No live-model run.** (Neither Claude nor Groq has been run yet; see the Groq section for the budget.)
+- **The floor shows what the events record, no more.** Event timestamps have one-second resolution, so ordering and overlap come from event sequence, not wall-clock time; replay speed is a presentation choice. On phones it falls back to a station list instead of the canvas.
+- **The Claude provider** is implemented and unit-tested against a stub only; live accuracy, cost and latency are unmeasured.
 - **SQLite only, in practice.** The build machine had no Docker or Postgres. The store goes through SQLAlchemy, but it has never run against PostgreSQL, the checkpointer is `SqliteSaver` only (no `PostgresSaver` code exists, just the `make_saver` swap point), and `docker-compose.yml` is untested. The PRD's durable-PostgreSQL-checkpoint requirement is **not** demonstrated.
 - **MCP is the demo route, not the only code path.** `CASEWORK_TOOLS=mcp` (the default for `serve`) sends every read and write over MCP stdio. `CASEWORK_TOOLS=inprocess` calls the same `ToolServer` directly; unit tests and the evaluation harness use it because fault injection and the call log live in-process. Model providers never see the transport either way.
 - **Synthetic, small set.** 16 held-out cases cannot support production claims. The label author and the fake provider's author are the same person; there was no second reviewer.

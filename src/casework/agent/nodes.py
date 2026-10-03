@@ -91,6 +91,8 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
 
     def traced(name: str, fn: Callable) -> Callable:
         def wrapper(state: dict) -> dict:
+            if name == "intake":  # the run's first event
+                ev(state["run_id"], "intake", "run_started", {"case_id": state["case_id"], "variant": state.get("variant", deps.variant)})
             ev(state["run_id"], name, "node_started", {})
             t0 = time.perf_counter()
             out = fn(state)
@@ -100,7 +102,8 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
                 payload["usage"] = usage
             if out.get("terminal_reason"):
                 payload["terminal_reason"] = out["terminal_reason"]
-            ev(state["run_id"], name, "node_completed", payload)
+            if name != "complete":  # run_completed (emitted by the node itself) is the run's last event
+                ev(state["run_id"], name, "node_completed", payload)
             return out
 
         return wrapper
@@ -124,7 +127,6 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
 
     # ------------------------------------------------------------------ nodes
     def intake(state: dict) -> dict:
-        ev(state["run_id"], "intake", "run_started", {"case_id": state["case_id"], "variant": state.get("variant", deps.variant)})
         persist(state, status="investigating")
         return {"status": "investigating", "issues": [], "plan": [], "receipts": {}, "policy_passages": {}, "budget": {},
                 "repairs": 0, "action_cursor": 0, "executed": [], "rejected": [], "tool_errors": [], "objections": [],

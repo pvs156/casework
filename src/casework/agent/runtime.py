@@ -21,6 +21,14 @@ from ..tools.server import ToolServer
 from .provider import Provider
 
 
+SECRET_ARGS = ("approval_token", "token", "api_key", "authorization")
+
+
+def redact_args(args: dict) -> dict:
+    """Events are persisted and streamed to clients: secrets must never be in them (single-use tokens included)."""
+    return {k: ("[redacted]" if k in SECRET_ARGS else v) for k, v in args.items()}
+
+
 class BudgetExhausted(Exception):
     def __init__(self, kind: str):
         super().__init__(kind)
@@ -127,7 +135,7 @@ def call_tool(deps: Deps, state: dict, nb: NodeBudget, caller: str, tool: str, a
     nb.before_tool()
     nb.own["tool_calls"] += 1
     run_id, node = state["run_id"], nb.node
-    deps.events.emit(run_id, node, "tool_requested", {"caller": caller, "tool": tool, "args": args, "why": why})
+    deps.events.emit(run_id, node, "tool_requested", {"caller": caller, "tool": tool, "args": redact_args(args), "why": why})
 
     def on_attempt(a: dict) -> None:
         deps.events.emit(run_id, node, "tool_returned", {"caller": caller, **a})
