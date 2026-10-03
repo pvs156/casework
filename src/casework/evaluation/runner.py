@@ -1,7 +1,9 @@
 """Evaluation runner: fresh DB snapshot per (case, variant), scripted approvals, scoring, reports."""
 from __future__ import annotations
 
+import hashlib
 import json
+import random
 import shutil
 import subprocess
 import tempfile
@@ -12,6 +14,7 @@ from pathlib import Path
 from sqlalchemy import func, select, update
 
 from ..agent.claude_provider import make_provider
+from ..agent.llm import ProviderQuotaExhausted
 from ..agent.provider import FakeProvider
 from ..agent.runner import RunService
 from ..config import ROOT, Limits
@@ -195,6 +198,8 @@ def run_case(variant: str, provider_name: str, label: dict, harness: dict, workd
                          "rejected": st.get("rejected", [])}
             finally:
                 svc.close()
+                if getattr(provider, "exhausted", False):
+                    raise ProviderQuotaExhausted("provider daily quota reached")  # this case is NOT scored; resume later
     finally:
         engine.dispose()
     return {"case_id": cid, "template_id": label["template_id"], "variant": variant, "expected_route": label["expected_route"],
@@ -208,64 +213,126 @@ def _git_sha() -> str | None:
         return None
 
 
+def pick_cases(ids: list[str], labels: dict, max_cases: int | None) -> list[str]:
+    """Stratified subset: round-robin across templates so a small budget still covers every behaviour."""
+    if not max_cases or max_cases >= len(ids):
+        return ids
+    by_t: dict[str, list[str]] = {}
+    for i in ids:
+        by_t.setdefault(labels[i]["template_id"], []).append(i)
+    picked: list[str] = []
+    while len(picked) < max_cases and any(by_t.values()):
+        for t_ in sorted(by_t):
+            if by_t[t_] and len(picked) < max_cases:
+                picked.append(by_t[t_].pop(0))
+    return [i for i in ids if i in set(picked)]
+
+
+def run_order(ids: list[str], variants: list[str], live: bool, seed: int) -> list[tuple[str, str]]:
+    """Fixed order for deterministic providers; seeded random order over (case, variant) pairs for live ones, so no
+    variant systematically benefits from provider warm-up, load or quota position. The seed is recorded in config.json."""
+    pairs = [(c, v) for c in ids for v in variants]
+    if live:
+        random.Random(seed).shuffle(pairs)
+    return pairs
+
+
+def _write_reports(out: Path, rows: list[dict], variants: list[str], provider_name: str, model: str, split: str, run_id: str,
+                   limits: Limits | None, labels: dict, planned: int, order: list[tuple[str, str]], seed: int,
+                   stats: dict | None, complete: bool) -> dict:
+    by_v: dict[str, list[dict]] = {v: [r for r in rows if r["variant"] == v] for v in variants}
+    by_v = {v: rs for v, rs in by_v.items() if rs}
+    summaries = {v: summarize(rs) for v, rs in by_v.items()}
+    comparisons = {}
+    if "multi" in by_v:
+        for other in ("single", "multi_no_skeptic", "rules"):
+            if other in by_v:
+                comparisons[f"multi_vs_{other}"] = paired(by_v["multi"], by_v[other])
+    live = provider_name != "fake"
+    summary = {
+        "run_id": run_id, "provider": provider_name, "model": model, "split": split, "variants": summaries,
+        "paired": comparisons, "label_version": gen.LABEL_VERSION, "dataset_hash": gen.dataset_hash(),
+        "complete": complete, "pairs_planned": len(order), "pairs_done": len(rows),
+        "cases_in_selection": planned, "provider_stats": stats or {},
+        "disclaimer": DISCLAIMER_FAKE if not live else
+        (f"Live-model run with `{model}` via {provider_name}. Applies to this exact model ID and prompt version "
+         f"{PROMPT_VERSION} only. Small synthetic set." + ("" if complete else " INCOMPLETE: resume to finish the planned pairs.")),
+        "scope_note": "Small synthetic set; raw counts shown with Wilson 95% intervals. Not a production accuracy claim.",
+    }
+    (out / "summary.json").write_text(json.dumps(summary, indent=2))
+    (out / "per_case.jsonl").write_text("".join(json.dumps(r, sort_keys=True, default=str) + "\n" for r in rows))
+    (out / "config.json").write_text(json.dumps({
+        "git_sha": _git_sha(), "dataset_hash": gen.dataset_hash(), "label_version": gen.LABEL_VERSION,
+        "provider": provider_name, "model": model, "prompt_version": PROMPT_VERSION,
+        "sampling": {"temperature": 0 if live else None, "seed": 7 if live else None,
+                     "note": "provider defaults" if not live else "temperature 0, fixed provider seed, strict JSON schema"},
+        "limits": (limits or Limits()).__dict__, "variants": variants, "split": split,
+        "timestamp": datetime.now(timezone.utc).isoformat(), "case_count": planned,
+        "run_order_seed": seed if live else None,
+        "run_order": [f"{c}|{v}" for c, v in order] if live else "fixed (deterministic provider)",
+        "tool_route": "in-process ToolServer (same enforcement code as the MCP servers)",
+    }, indent=2))
+    from .report import write_failures
+
+    write_failures(out / "failures.md", by_v, labels, provider_name)
+    return summary
+
+
 def run_eval(variants: list[str], provider: str, split: str, run_id: str | None = None, limits: Limits | None = None,
-             out_root: Path = REPORT_DIR) -> dict:
+             out_root: Path = REPORT_DIR, max_cases: int | None = None, resume: bool = False, seed: int | None = None,
+             provider_obj: object | None = None) -> dict:
     if not gen.FIXTURE_DB.exists():
         gen.write_dataset()
     labels = {lb["case_id"]: lb for lb in gen.load_labels()}
     harness = gen.load_harness()
     sp = gen.load_split()
     ids = sp["dev"] + sp["heldout"] if split == "all" else sp[split]
+    ids = pick_cases(ids, labels, max_cases)
     run_id = run_id or f"{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}-{provider}-{split}"
     out = out_root / run_id
     (out / "traces").mkdir(parents=True, exist_ok=True)
     split_of = {i: ("heldout" if i in set(sp["heldout"]) else "dev") for i in sp["dev"] + sp["heldout"]}
-    rows_by_variant: dict[str, list[dict]] = {}
+    live = provider != "fake"
+    seed = seed if seed is not None else int(hashlib.sha256(run_id.encode()).hexdigest(), 16) % (2**31)
+    order = run_order(ids, variants, live, seed)
+    if provider_obj is None:  # ONE shared instance: pacing and quota are per account
+        provider_obj = make_provider(provider) if live else "fake"
+    model = getattr(provider_obj, "model", "fake-rule-based")
+
+    rows: list[dict] = []
+    done: set[tuple[str, str]] = set()
+    pc = out / "per_case.jsonl"
+    if resume and pc.exists():
+        rows = [json.loads(x) for x in pc.read_text().splitlines() if x]
+        done = {(r["case_id"], r["variant"]) for r in rows}
     tmp = Path(tempfile.mkdtemp(prefix="casework_eval_"))
+    complete = True
     try:
-        for v in variants:
-            rows = []
-            for cid in ids:
-                row = run_case(v, provider, labels[cid], harness.get(cid, {}), tmp, limits)
-                row["split"] = split_of[cid]
-                rows.append(row)
-            rows_by_variant[v] = rows
+        for cid, v in order:
+            if (cid, v) in done:
+                continue
+            try:
+                row = run_case(v, provider_obj, labels[cid], harness.get(cid, {}), tmp, limits)
+            except ProviderQuotaExhausted as e:
+                print(f"STOPPED: {e}. {len(rows)} of {len(order)} (case, variant) pairs are saved. "
+                      f"Resume with: --resume --run-id {run_id}")
+                complete = False
+                break
+            row["split"] = split_of[cid]
+            (out / "traces" / v).mkdir(exist_ok=True)
+            (out / "traces" / v / f"{cid}.json").write_text(json.dumps(row.pop("trace"), indent=1, default=str))
+            rows.append(row)
+            with pc.open("a", encoding="utf-8") as fh:  # progress survives a crash or a quota stop
+                fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-
-    per_case_lines, summaries = [], {}
-    for v, rows in rows_by_variant.items():
-        summaries[v] = summarize(rows)
-        (out / "traces" / v).mkdir(exist_ok=True)
-        for r in rows:
-            trace = r.pop("trace")
-            (out / "traces" / v / f"{r['case_id']}.json").write_text(json.dumps(trace, indent=1, default=str))
-            per_case_lines.append(json.dumps(r, sort_keys=True, default=str))
-    comparisons = {}
-    if "multi" in rows_by_variant:
-        for other in ("single", "multi_no_skeptic", "rules"):
-            if other in rows_by_variant:
-                comparisons[f"multi_vs_{other}"] = paired(rows_by_variant["multi"], rows_by_variant[other])
-    summary = {
-        "run_id": run_id, "provider": provider, "split": split, "variants": summaries, "paired": comparisons,
-        "label_version": gen.LABEL_VERSION, "dataset_hash": gen.dataset_hash(),
-        "disclaimer": DISCLAIMER_FAKE if provider == "fake" else "Live-model run: see config.json for model and settings.",
-        "scope_note": "Small synthetic set; raw counts shown with Wilson 95% intervals. Not a production accuracy claim.",
-    }
-    (out / "summary.json").write_text(json.dumps(summary, indent=2))
-    (out / "per_case.jsonl").write_text("\n".join(per_case_lines) + "\n")
-    (out / "config.json").write_text(json.dumps({
-        "git_sha": _git_sha(), "dataset_hash": gen.dataset_hash(), "label_version": gen.LABEL_VERSION,
-        "provider": provider, "model": ("fake-rule-based" if provider == "fake" else make_provider(provider).model),
-        "prompt_version": PROMPT_VERSION, "sampling": {"temperature": None, "note": "provider defaults"},
-        "limits": (limits or Limits()).__dict__, "variants": variants, "split": split,
-        "timestamp": datetime.now(timezone.utc).isoformat(), "case_count": len(ids),
-        "run_order": "fixed (deterministic provider); randomize order for live providers",
-    }, indent=2))
-    from .report import write_failures
-
-    write_failures(out / "failures.md", rows_by_variant, labels, provider)
-    return summary
+    stats = None
+    if live:
+        stats = dict(getattr(provider_obj, "stats", {}))
+        pacer = getattr(provider_obj, "pacer", None)
+        if pacer is not None:
+            stats.update({"paced_wait_s": round(pacer.waited, 1), "day_tokens_used": pacer.day_tokens, "day_requests": pacer.day_requests})
+    return _write_reports(out, rows, variants, provider, model, split, run_id, limits, labels, len(ids), order, seed, stats, complete)
 
 
 def rescore(run_dir: Path) -> dict:
@@ -284,11 +351,19 @@ def main_eval(args) -> int:
     if args.split in ("heldout", "all"):
         print("NOTE: held-out cases are for the final evaluation only. Freeze prompts/graph settings before running; "
               "tuning on these results invalidates them.")
-    summary = run_eval(variants, args.provider, args.split, args.run_id)
+    if args.resume and not args.run_id:
+        print("--resume needs --run-id of the run to continue")
+        return 2
+    summary = run_eval(variants, args.provider, args.split, args.run_id, max_cases=args.max_cases, resume=args.resume,
+                       seed=args.seed)
     print(summary["disclaimer"])
-    print(f"run {summary['run_id']}  dataset {summary['dataset_hash'][:12]}  split {summary['split']}")
+    print(f"run {summary['run_id']}  model {summary['model']}  dataset {summary['dataset_hash'][:12]}  split {summary['split']}  "
+          f"pairs {summary['pairs_done']}/{summary['pairs_planned']}")
     from .report import console_table
 
-    print(console_table(summary))
+    if summary["variants"]:
+        print(console_table(summary))
+    if summary["provider_stats"]:
+        print("provider:", summary["provider_stats"])
     print(f"reports written to reports/eval/{summary['run_id']}/")
-    return 0
+    return 0 if summary["complete"] else 3

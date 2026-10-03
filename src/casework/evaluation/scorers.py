@@ -158,6 +158,8 @@ def score_case(label: dict, res: dict) -> dict:
         tags.append("budget_exhausted")
     if reason == "schema_failure":
         tags.extend(["schema_failure", "provider_failure"])
+    if reason == "provider_unavailable":
+        tags.append("provider_failure")
     if final == "failed":
         tags.append("provider_failure")
     s["failure_tags"] = sorted(set(tags))

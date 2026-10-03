@@ -31,6 +31,7 @@ export const ACTION_LABEL: Record<string, string> = {
 export const REASON_TEXT: Record<string, string> = {
   tool_failure: "A required record could not be read, so the case was escalated instead of guessing.",
   schema_failure: "The model returned an unusable answer, so the case was escalated.",
+  provider_unavailable: "The model service was unavailable, so the case was escalated with the evidence gathered so far.",
   verification_failed: "The proposed decision failed deterministic checks and was not allowed through.",
   precondition_changed: "A record changed after review. Nothing was executed; the action needs a fresh review.",
   approval_expired: "The approval expired before it could be used. Nothing was executed; renewed review is needed.",

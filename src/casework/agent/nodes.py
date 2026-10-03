@@ -20,6 +20,7 @@ from ..store import schema as s
 from ..store.db import iso
 from .drafts import render_message
 from .facts import build_facts, credit_eligible
+from .llm import ProviderUnavailable
 from .provider import PLAN_STEPS, PLAN_WHY, ProviderError, confidence_signal
 from .runtime import BudgetExhausted, Deps, NodeBudget, call_tool
 from .verifier import passages_from_receipts, verify, verify_action_approval
@@ -114,6 +115,9 @@ def make_nodes(deps: Deps) -> dict[str, Callable]:
         except BudgetExhausted as e:
             return None, end_update(state, Route.escalate, f"budget_exhausted:{e.kind}",
                                     "A run limit was reached; evidence gathered so far is attached.", nb)
+        except ProviderUnavailable as e:
+            return None, end_update(state, Route.escalate, "provider_unavailable",
+                                    f"The model service was unavailable ({e}); evidence gathered so far is attached.", nb)
         except ProviderError as e:
             return None, end_update(state, Route.escalate, "schema_failure",
                                     f"The model returned an unusable answer ({e}).", nb)
