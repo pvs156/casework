@@ -24,7 +24,7 @@ from ..policy.retrieval import best_applicable, search_policy
 from ..store import schema as s
 from ..store.db import iso, parse_dt
 from . import approvals
-from .context import ALL_TOOLS, CALLER_TOOLS, READ_TOOLS, WRITE_TOOLS, ServiceContext
+from .context import ALL_TOOLS, CALLER_TOOLS, READ_TOOLS, ServiceContext
 
 MAX_TICKETS = 20
 RATE_LIMIT_PER_RUN = 200

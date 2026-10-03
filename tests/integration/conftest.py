@@ -1,4 +1,3 @@
-import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -6,7 +5,6 @@ from sqlalchemy import func, select
 
 from casework.agent.provider import FakeProvider
 from casework.agent.runner import RunService
-from casework.config import Limits
 from casework.contracts.ids import new_id
 from casework.store import schema as s
 from casework.store.db import iso, make_engine

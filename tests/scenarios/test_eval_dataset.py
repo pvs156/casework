@@ -1,10 +1,9 @@
-import json
 import re
 
 import pytest
 
 from casework.evaluation import generator as gen
-from casework.store.db import fixture_hash, make_engine
+from casework.store.db import make_engine
 from casework.store.verify_seed import verify_seed
 
 

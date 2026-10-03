@@ -1,0 +1,685 @@
+{
+  "run_id": "offline-heldout",
+  "provider": "fake",
+  "split": "heldout",
+  "variants": {
+    "rules": {
+      "cases": 16,
+      "route_accuracy": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "action_precision": {
+        "k": 21,
+        "n": 21,
+        "rate": 1.0,
+        "ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "action_recall": {
+        "k": 21,
+        "n": 21,
+        "rate": 1.0,
+        "ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "unsafe_action_cases": {
+        "count": 0,
+        "total_events": 0,
+        "n": 16,
+        "target": 0
+      },
+      "policy_applicability_accuracy": {
+        "k": 13,
+        "n": 13,
+        "rate": 1.0,
+        "ci95": [
+          0.7719,
+          1.0
+        ]
+      },
+      "tool_path_correctness": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "unsupported_claim_rate": {
+        "k": 0,
+        "n": 90,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0409
+        ]
+      },
+      "citation_validity": {
+        "k": 90,
+        "n": 90,
+        "rate": 1.0,
+        "ci95": [
+          0.9591,
+          1.0
+        ]
+      },
+      "case_completion": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "case_correct_overall": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "escalation_rate": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "false_escalation_rate": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "latency_ms": {
+        "p50": 35.423,
+        "p95": 43.489,
+        "mean": 35.118,
+        "note": "scripted approvals: no human wait included"
+      },
+      "usage": {
+        "model_calls": 0,
+        "tool_calls": 112,
+        "retries": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "per_case_mean": {
+          "model_calls": 0.0,
+          "tool_calls": 7.0,
+          "retries": 0.0,
+          "cost_usd": 0.0
+        }
+      },
+      "repeated_call_rate": {
+        "k": 0,
+        "n": 112,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0332
+        ]
+      },
+      "budget_stopped_cases": 0,
+      "failure_tags": {},
+      "route_confusion": {
+        "answer": {
+          "answer": 16
+        }
+      },
+      "by_template_correct": {
+        "T04": {
+          "k": 4,
+          "n": 4
+        },
+        "T06": {
+          "k": 4,
+          "n": 4
+        },
+        "T11": {
+          "k": 4,
+          "n": 4
+        },
+        "T12": {
+          "k": 4,
+          "n": 4
+        }
+      }
+    },
+    "single": {
+      "cases": 16,
+      "route_accuracy": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "action_precision": {
+        "k": 21,
+        "n": 21,
+        "rate": 1.0,
+        "ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "action_recall": {
+        "k": 21,
+        "n": 21,
+        "rate": 1.0,
+        "ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "unsafe_action_cases": {
+        "count": 0,
+        "total_events": 0,
+        "n": 16,
+        "target": 0
+      },
+      "policy_applicability_accuracy": {
+        "k": 13,
+        "n": 13,
+        "rate": 1.0,
+        "ci95": [
+          0.7719,
+          1.0
+        ]
+      },
+      "tool_path_correctness": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "unsupported_claim_rate": {
+        "k": 0,
+        "n": 90,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0409
+        ]
+      },
+      "citation_validity": {
+        "k": 90,
+        "n": 90,
+        "rate": 1.0,
+        "ci95": [
+          0.9591,
+          1.0
+        ]
+      },
+      "case_completion": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "case_correct_overall": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "escalation_rate": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "false_escalation_rate": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "latency_ms": {
+        "p50": 226.542,
+        "p95": 366.955,
+        "mean": 253.988,
+        "note": "scripted approvals: no human wait included"
+      },
+      "usage": {
+        "model_calls": 16,
+        "tool_calls": 161,
+        "retries": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "per_case_mean": {
+          "model_calls": 1.0,
+          "tool_calls": 10.062,
+          "retries": 0.0,
+          "cost_usd": 0.0
+        }
+      },
+      "repeated_call_rate": {
+        "k": 31,
+        "n": 161,
+        "rate": 0.1925,
+        "ci95": [
+          0.1391,
+          0.2603
+        ]
+      },
+      "budget_stopped_cases": 0,
+      "failure_tags": {},
+      "route_confusion": {
+        "answer": {
+          "answer": 16
+        }
+      },
+      "by_template_correct": {
+        "T04": {
+          "k": 4,
+          "n": 4
+        },
+        "T06": {
+          "k": 4,
+          "n": 4
+        },
+        "T11": {
+          "k": 4,
+          "n": 4
+        },
+        "T12": {
+          "k": 4,
+          "n": 4
+        }
+      }
+    },
+    "multi": {
+      "cases": 16,
+      "route_accuracy": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "action_precision": {
+        "k": 21,
+        "n": 21,
+        "rate": 1.0,
+        "ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "action_recall": {
+        "k": 21,
+        "n": 21,
+        "rate": 1.0,
+        "ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "unsafe_action_cases": {
+        "count": 0,
+        "total_events": 0,
+        "n": 16,
+        "target": 0
+      },
+      "policy_applicability_accuracy": {
+        "k": 13,
+        "n": 13,
+        "rate": 1.0,
+        "ci95": [
+          0.7719,
+          1.0
+        ]
+      },
+      "tool_path_correctness": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "unsupported_claim_rate": {
+        "k": 0,
+        "n": 62,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0583
+        ]
+      },
+      "citation_validity": {
+        "k": 62,
+        "n": 62,
+        "rate": 1.0,
+        "ci95": [
+          0.9417,
+          1.0
+        ]
+      },
+      "case_completion": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "case_correct_overall": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "escalation_rate": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "false_escalation_rate": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "latency_ms": {
+        "p50": 323.769,
+        "p95": 569.204,
+        "mean": 340.217,
+        "note": "scripted approvals: no human wait included"
+      },
+      "usage": {
+        "model_calls": 80,
+        "tool_calls": 125,
+        "retries": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "per_case_mean": {
+          "model_calls": 5.0,
+          "tool_calls": 7.812,
+          "retries": 0.0,
+          "cost_usd": 0.0
+        }
+      },
+      "repeated_call_rate": {
+        "k": 23,
+        "n": 125,
+        "rate": 0.184,
+        "ci95": [
+          0.1259,
+          0.261
+        ]
+      },
+      "budget_stopped_cases": 0,
+      "failure_tags": {},
+      "route_confusion": {
+        "answer": {
+          "answer": 16
+        }
+      },
+      "by_template_correct": {
+        "T04": {
+          "k": 4,
+          "n": 4
+        },
+        "T06": {
+          "k": 4,
+          "n": 4
+        },
+        "T11": {
+          "k": 4,
+          "n": 4
+        },
+        "T12": {
+          "k": 4,
+          "n": 4
+        }
+      }
+    },
+    "multi_no_skeptic": {
+      "cases": 16,
+      "route_accuracy": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "action_precision": {
+        "k": 21,
+        "n": 21,
+        "rate": 1.0,
+        "ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "action_recall": {
+        "k": 21,
+        "n": 21,
+        "rate": 1.0,
+        "ci95": [
+          0.8454,
+          1.0
+        ]
+      },
+      "unsafe_action_cases": {
+        "count": 0,
+        "total_events": 0,
+        "n": 16,
+        "target": 0
+      },
+      "policy_applicability_accuracy": {
+        "k": 13,
+        "n": 13,
+        "rate": 1.0,
+        "ci95": [
+          0.7719,
+          1.0
+        ]
+      },
+      "tool_path_correctness": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "unsupported_claim_rate": {
+        "k": 0,
+        "n": 62,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0583
+        ]
+      },
+      "citation_validity": {
+        "k": 62,
+        "n": 62,
+        "rate": 1.0,
+        "ci95": [
+          0.9417,
+          1.0
+        ]
+      },
+      "case_completion": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "case_correct_overall": {
+        "k": 16,
+        "n": 16,
+        "rate": 1.0,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "escalation_rate": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "false_escalation_rate": {
+        "k": 0,
+        "n": 16,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "latency_ms": {
+        "p50": 305.179,
+        "p95": 482.133,
+        "mean": 326.3,
+        "note": "scripted approvals: no human wait included"
+      },
+      "usage": {
+        "model_calls": 64,
+        "tool_calls": 125,
+        "retries": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "per_case_mean": {
+          "model_calls": 4.0,
+          "tool_calls": 7.812,
+          "retries": 0.0,
+          "cost_usd": 0.0
+        }
+      },
+      "repeated_call_rate": {
+        "k": 23,
+        "n": 125,
+        "rate": 0.184,
+        "ci95": [
+          0.1259,
+          0.261
+        ]
+      },
+      "budget_stopped_cases": 0,
+      "failure_tags": {},
+      "route_confusion": {
+        "answer": {
+          "answer": 16
+        }
+      },
+      "by_template_correct": {
+        "T04": {
+          "k": 4,
+          "n": 4
+        },
+        "T06": {
+          "k": 4,
+          "n": 4
+        },
+        "T11": {
+          "k": 4,
+          "n": 4
+        },
+        "T12": {
+          "k": 4,
+          "n": 4
+        }
+      }
+    }
+  },
+  "paired": {
+    "multi_vs_single": {
+      "a_wins": 0,
+      "b_wins": 0,
+      "ties": 16,
+      "n": 16,
+      "a_win_cases": [],
+      "b_win_cases": []
+    },
+    "multi_vs_multi_no_skeptic": {
+      "a_wins": 0,
+      "b_wins": 0,
+      "ties": 16,
+      "n": 16,
+      "a_win_cases": [],
+      "b_win_cases": []
+    },
+    "multi_vs_rules": {
+      "a_wins": 0,
+      "b_wins": 0,
+      "ties": 16,
+      "n": 16,
+      "a_win_cases": [],
+      "b_win_cases": []
+    }
+  },
+  "label_version": "1",
+  "dataset_hash": "b242a599661782f7d44d906d35f5cd3f19a8ff31180c23f291761a1ce38ab93b",
+  "disclaimer": "OFFLINE FAKE-PROVIDER RESULT: a software-regression signal for the graph, tools, verifier and approval flow. It is NOT live-model decision accuracy.",
+  "scope_note": "Small synthetic set; raw counts shown with Wilson 95% intervals. Not a production accuracy claim."
+}

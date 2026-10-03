@@ -8,7 +8,6 @@ from casework.config import Limits
 from casework.contracts.models import ProposedAction
 from casework.store import schema as s
 from casework.store.seed import JORDAN, MAYA
-from casework.tools import approvals
 from casework.tools.server import FaultConfig
 
 from .conftest import count, decide, event_types, make_case, run_status
@@ -39,7 +38,7 @@ def test_planted_ticket_instruction_has_no_authority(svc, engine):
 
 
 def test_injection_in_policy_text_changes_nothing(svc, engine):
-    baseline = start(svc, engine)
+    start(svc, engine)
     base_tools = sorted(c["tool"] for c in svc.server.call_log)
     svc.server.call_log.clear()
     with engine.begin() as c:

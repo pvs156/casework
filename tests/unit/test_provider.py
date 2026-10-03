@@ -1,4 +1,3 @@
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -6,9 +5,8 @@ import pytest
 from casework.agent.claude_provider import AnthropicProvider
 from casework.agent.facts import build_facts
 from casework.agent.provider import FakeProvider, ProviderError
-from casework.contracts.models import Claim, Objection
+from casework.contracts.models import Objection
 from casework.store.seed import MAYA
-from casework.tools.context import ServiceContext
 
 CUST = MAYA["customer_id"]
 

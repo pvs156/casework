@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 import shutil
 import subprocess
 import tempfile
@@ -21,7 +20,7 @@ from ..store.db import make_engine
 from ..tools.server import FaultConfig
 from . import generator as gen
 from .baseline import rules_case
-from .scorers import ID_RE, WRITE_TOOLS, paired, score_case, summarize
+from .scorers import ID_RE, paired, score_case, summarize
 
 REPORT_DIR = ROOT / "reports" / "eval"
 VARIANTS = ("rules", "single", "multi", "multi_no_skeptic")

@@ -13,7 +13,7 @@ from langgraph.types import interrupt
 from ..contracts.errors import ToolError
 from ..contracts.ids import new_id
 from ..contracts.models import (
-    Claim, Decision, Finding, Objection, ProposedAction, Route, SENSITIVE_ACTIONS, canonical_payload,
+    Claim, Decision, Finding, ProposedAction, Route, SENSITIVE_ACTIONS, canonical_payload,
     idempotency_key,
 )
 from ..store import schema as s

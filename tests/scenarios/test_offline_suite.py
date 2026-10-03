@@ -76,7 +76,6 @@ def test_negative_control_broken_provider_is_detected(dataset_ready, tmp_path):
             return dec, u
 
     labels = gen.load_labels()
-    split = gen.load_split()
     t01 = [lb for lb in labels if lb["template_id"] == "T01"]
     from casework.evaluation.runner import run_case
     import tempfile

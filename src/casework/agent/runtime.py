@@ -12,7 +12,6 @@ from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 
 from ..config import Limits
-from ..contracts.errors import ToolError
 from ..contracts.models import SCHEMA_VERSION, Usage
 from ..store import schema as s
 from ..store.db import iso

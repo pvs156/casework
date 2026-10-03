@@ -1,0 +1,23 @@
+# NOT TESTED in the build environment (no Docker available there). The tested path is the local, SQLite-based
+# setup in the README. This file shows the PostgreSQL deployment shape; the LangGraph checkpointer is SQLite by
+# default and `make_saver` in src/casework/agent/runner.py is the swap point for PostgresSaver.
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_PASSWORD: casework_demo_pw, POSTGRES_DB: casework_demo }
+    ports: ["5432:5432"]
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:casework_demo_pw@db:5432/casework_demo
+      CASEWORK_PROVIDER: fake
+      CASEWORK_DEMO_MODE: "1"
+    depends_on: [db]
+    ports: ["8000:8000"]
+  web:
+    image: node:22
+    working_dir: /app/apps/web
+    volumes: [".:/app"]
+    command: sh -c "npm install && npm run dev"
+    environment: { NEXT_PUBLIC_API_URL: "http://localhost:8000" }
+    ports: ["3000:3000"]
