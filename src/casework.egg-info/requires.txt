@@ -1,0 +1,14 @@
+langgraph
+langgraph-checkpoint-sqlite
+fastapi
+uvicorn[standard]
+pydantic>=2
+sqlalchemy>=2
+mcp
+rank-bm25
+httpx
+anthropic
+
+[dev]
+pytest
+ruff
