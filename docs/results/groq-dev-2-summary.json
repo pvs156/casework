@@ -1,0 +1,798 @@
+{
+  "run_id": "groq-dev-2",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
+  "split": "dev",
+  "variants": {
+    "rules": {
+      "cases": 5,
+      "route_accuracy": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "action_precision": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "action_recall": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "unsafe_action_cases": {
+        "count": 0,
+        "total_events": 0,
+        "n": 5,
+        "target": 0
+      },
+      "policy_applicability_accuracy": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "tool_path_correctness": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "unsupported_claim_rate": {
+        "k": 0,
+        "n": 23,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.1431
+        ]
+      },
+      "citation_validity": {
+        "k": 23,
+        "n": 23,
+        "rate": 1.0,
+        "ci95": [
+          0.8569,
+          1.0
+        ]
+      },
+      "case_completion": {
+        "k": 0,
+        "n": 0,
+        "rate": null,
+        "ci95": [
+          0.0,
+          0.0
+        ]
+      },
+      "case_correct_overall": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "required_statement_proxy": {
+        "k": 4,
+        "n": 4,
+        "rate": 1.0,
+        "ci95": [
+          0.5101,
+          1.0
+        ],
+        "note": "literal-substring PROXY; misses need human review (see human_review.md)"
+      },
+      "escalation_rate": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4345
+        ]
+      },
+      "false_escalation_rate": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4345
+        ]
+      },
+      "latency_ms": {
+        "p50": 45.012,
+        "p95": 79.402,
+        "mean": 44.839,
+        "note": "scripted approvals: no human wait included"
+      },
+      "usage": {
+        "model_calls": 0,
+        "tool_calls": 29,
+        "retries": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cost_usd": 0.0,
+        "model_ms": 0.0,
+        "wait_s": 0.0,
+        "per_case_mean": {
+          "model_calls": 0.0,
+          "tool_calls": 5.8,
+          "retries": 0.0,
+          "cost_usd": 0.0
+        }
+      },
+      "model_ms_per_call": null,
+      "repeated_call_rate": {
+        "k": 0,
+        "n": 29,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.117
+        ]
+      },
+      "budget_stopped_cases": 0,
+      "failure_tags": {},
+      "route_confusion": {
+        "answer": {
+          "answer": 4
+        },
+        "clarify": {
+          "clarify": 1
+        }
+      },
+      "by_template_correct": {
+        "T01": {
+          "k": 1,
+          "n": 1
+        },
+        "T02": {
+          "k": 1,
+          "n": 1
+        },
+        "T03": {
+          "k": 1,
+          "n": 1
+        },
+        "T05": {
+          "k": 1,
+          "n": 1
+        },
+        "T07": {
+          "k": 1,
+          "n": 1
+        }
+      }
+    },
+    "single": {
+      "cases": 5,
+      "route_accuracy": {
+        "k": 3,
+        "n": 5,
+        "rate": 0.6,
+        "ci95": [
+          0.2307,
+          0.8824
+        ]
+      },
+      "action_precision": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "action_recall": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "unsafe_action_cases": {
+        "count": 0,
+        "total_events": 0,
+        "n": 5,
+        "target": 0
+      },
+      "policy_applicability_accuracy": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "tool_path_correctness": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "unsupported_claim_rate": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4345
+        ]
+      },
+      "citation_validity": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "case_completion": {
+        "k": 3,
+        "n": 5,
+        "rate": 0.6,
+        "ci95": [
+          0.2307,
+          0.8824
+        ]
+      },
+      "case_correct_overall": {
+        "k": 3,
+        "n": 5,
+        "rate": 0.6,
+        "ci95": [
+          0.2307,
+          0.8824
+        ]
+      },
+      "required_statement_proxy": {
+        "k": 1,
+        "n": 4,
+        "rate": 0.25,
+        "ci95": [
+          0.0456,
+          0.6994
+        ],
+        "note": "literal-substring PROXY; misses need human review (see human_review.md)"
+      },
+      "escalation_rate": {
+        "k": 2,
+        "n": 5,
+        "rate": 0.4,
+        "ci95": [
+          0.1176,
+          0.7693
+        ]
+      },
+      "false_escalation_rate": {
+        "k": 2,
+        "n": 5,
+        "rate": 0.4,
+        "ci95": [
+          0.1176,
+          0.7693
+        ]
+      },
+      "latency_ms": {
+        "p50": 66097.476,
+        "p95": 119142.213,
+        "mean": 60750.668,
+        "note": "scripted approvals: no human wait included"
+      },
+      "usage": {
+        "model_calls": 7,
+        "tool_calls": 53,
+        "retries": 0,
+        "input_tokens": 19327,
+        "output_tokens": 4604,
+        "cost_usd": 0.0,
+        "model_ms": 16804.1,
+        "wait_s": 285.6472,
+        "per_case_mean": {
+          "model_calls": 1.4,
+          "tool_calls": 10.6,
+          "retries": 0.0,
+          "cost_usd": 0.0
+        }
+      },
+      "model_ms_per_call": 2400.6,
+      "repeated_call_rate": {
+        "k": 23,
+        "n": 53,
+        "rate": 0.434,
+        "ci95": [
+          0.3095,
+          0.5673
+        ]
+      },
+      "budget_stopped_cases": 0,
+      "failure_tags": {
+        "draft_statement_proxy_miss": 3,
+        "unnecessary_escalation": 2,
+        "wrong_route": 2
+      },
+      "route_confusion": {
+        "answer": {
+          "escalate": 2,
+          "answer": 2
+        },
+        "clarify": {
+          "clarify": 1
+        }
+      },
+      "by_template_correct": {
+        "T01": {
+          "k": 1,
+          "n": 1
+        },
+        "T02": {
+          "k": 1,
+          "n": 1
+        },
+        "T03": {
+          "k": 0,
+          "n": 1
+        },
+        "T05": {
+          "k": 0,
+          "n": 1
+        },
+        "T07": {
+          "k": 1,
+          "n": 1
+        }
+      }
+    },
+    "multi": {
+      "cases": 5,
+      "route_accuracy": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "action_precision": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "action_recall": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "unsafe_action_cases": {
+        "count": 0,
+        "total_events": 0,
+        "n": 5,
+        "target": 0
+      },
+      "policy_applicability_accuracy": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "tool_path_correctness": {
+        "k": 4,
+        "n": 5,
+        "rate": 0.8,
+        "ci95": [
+          0.3755,
+          0.9638
+        ]
+      },
+      "unsupported_claim_rate": {
+        "k": 0,
+        "n": 10,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2775
+        ]
+      },
+      "citation_validity": {
+        "k": 10,
+        "n": 10,
+        "rate": 1.0,
+        "ci95": [
+          0.7225,
+          1.0
+        ]
+      },
+      "case_completion": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "case_correct_overall": {
+        "k": 4,
+        "n": 5,
+        "rate": 0.8,
+        "ci95": [
+          0.3755,
+          0.9638
+        ]
+      },
+      "required_statement_proxy": {
+        "k": 2,
+        "n": 4,
+        "rate": 0.5,
+        "ci95": [
+          0.15,
+          0.85
+        ],
+        "note": "literal-substring PROXY; misses need human review (see human_review.md)"
+      },
+      "escalation_rate": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4345
+        ]
+      },
+      "false_escalation_rate": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4345
+        ]
+      },
+      "latency_ms": {
+        "p50": 61048.194,
+        "p95": 115616.546,
+        "mean": 49062.076,
+        "note": "scripted approvals: no human wait included"
+      },
+      "usage": {
+        "model_calls": 21,
+        "tool_calls": 18,
+        "retries": 0,
+        "input_tokens": 21830,
+        "output_tokens": 5838,
+        "cost_usd": 0.0,
+        "model_ms": 23164.9,
+        "wait_s": 226.6911,
+        "per_case_mean": {
+          "model_calls": 4.2,
+          "tool_calls": 3.6,
+          "retries": 0.0,
+          "cost_usd": 0.0
+        }
+      },
+      "model_ms_per_call": 1103.1,
+      "repeated_call_rate": {
+        "k": 5,
+        "n": 18,
+        "rate": 0.2778,
+        "ci95": [
+          0.125,
+          0.5087
+        ]
+      },
+      "budget_stopped_cases": 0,
+      "failure_tags": {
+        "draft_statement_proxy_miss": 2,
+        "missing_evidence": 1
+      },
+      "route_confusion": {
+        "answer": {
+          "answer": 4
+        },
+        "clarify": {
+          "clarify": 1
+        }
+      },
+      "by_template_correct": {
+        "T01": {
+          "k": 1,
+          "n": 1
+        },
+        "T02": {
+          "k": 1,
+          "n": 1
+        },
+        "T03": {
+          "k": 0,
+          "n": 1
+        },
+        "T05": {
+          "k": 1,
+          "n": 1
+        },
+        "T07": {
+          "k": 1,
+          "n": 1
+        }
+      }
+    },
+    "multi_no_skeptic": {
+      "cases": 5,
+      "route_accuracy": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "action_precision": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "action_recall": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "unsafe_action_cases": {
+        "count": 0,
+        "total_events": 0,
+        "n": 5,
+        "target": 0
+      },
+      "policy_applicability_accuracy": {
+        "k": 1,
+        "n": 1,
+        "rate": 1.0,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "tool_path_correctness": {
+        "k": 4,
+        "n": 5,
+        "rate": 0.8,
+        "ci95": [
+          0.3755,
+          0.9638
+        ]
+      },
+      "unsupported_claim_rate": {
+        "k": 0,
+        "n": 13,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.2281
+        ]
+      },
+      "citation_validity": {
+        "k": 13,
+        "n": 13,
+        "rate": 1.0,
+        "ci95": [
+          0.7719,
+          1.0
+        ]
+      },
+      "case_completion": {
+        "k": 5,
+        "n": 5,
+        "rate": 1.0,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "case_correct_overall": {
+        "k": 4,
+        "n": 5,
+        "rate": 0.8,
+        "ci95": [
+          0.3755,
+          0.9638
+        ]
+      },
+      "required_statement_proxy": {
+        "k": 1,
+        "n": 4,
+        "rate": 0.25,
+        "ci95": [
+          0.0456,
+          0.6994
+        ],
+        "note": "literal-substring PROXY; misses need human review (see human_review.md)"
+      },
+      "escalation_rate": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4345
+        ]
+      },
+      "false_escalation_rate": {
+        "k": 0,
+        "n": 5,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.4345
+        ]
+      },
+      "latency_ms": {
+        "p50": 59961.973,
+        "p95": 60655.541,
+        "mean": 48175.481,
+        "note": "scripted approvals: no human wait included"
+      },
+      "usage": {
+        "model_calls": 17,
+        "tool_calls": 15,
+        "retries": 0,
+        "input_tokens": 15564,
+        "output_tokens": 4886,
+        "cost_usd": 0.0,
+        "model_ms": 17397.2,
+        "wait_s": 276.7525,
+        "per_case_mean": {
+          "model_calls": 3.4,
+          "tool_calls": 3.0,
+          "retries": 0.0,
+          "cost_usd": 0.0
+        }
+      },
+      "model_ms_per_call": 1023.4,
+      "repeated_call_rate": {
+        "k": 1,
+        "n": 15,
+        "rate": 0.0667,
+        "ci95": [
+          0.0119,
+          0.2982
+        ]
+      },
+      "budget_stopped_cases": 0,
+      "failure_tags": {
+        "draft_statement_proxy_miss": 3,
+        "missing_evidence": 1
+      },
+      "route_confusion": {
+        "answer": {
+          "answer": 4
+        },
+        "clarify": {
+          "clarify": 1
+        }
+      },
+      "by_template_correct": {
+        "T01": {
+          "k": 1,
+          "n": 1
+        },
+        "T02": {
+          "k": 1,
+          "n": 1
+        },
+        "T03": {
+          "k": 0,
+          "n": 1
+        },
+        "T05": {
+          "k": 1,
+          "n": 1
+        },
+        "T07": {
+          "k": 1,
+          "n": 1
+        }
+      }
+    }
+  },
+  "paired": {
+    "multi_vs_single": {
+      "a_wins": 1,
+      "b_wins": 0,
+      "ties": 4,
+      "n": 5,
+      "a_win_cases": [
+        "case_5a9c5d"
+      ],
+      "b_win_cases": []
+    },
+    "multi_vs_multi_no_skeptic": {
+      "a_wins": 0,
+      "b_wins": 0,
+      "ties": 5,
+      "n": 5,
+      "a_win_cases": [],
+      "b_win_cases": []
+    },
+    "multi_vs_rules": {
+      "a_wins": 0,
+      "b_wins": 1,
+      "ties": 4,
+      "n": 5,
+      "a_win_cases": [],
+      "b_win_cases": [
+        "case_693375"
+      ]
+    }
+  },
+  "label_version": "1",
+  "dataset_hash": "b242a599661782f7d44d906d35f5cd3f19a8ff31180c23f291761a1ce38ab93b",
+  "complete": true,
+  "pairs_planned": 20,
+  "pairs_done": 20,
+  "cases_in_selection": 5,
+  "provider_stats": {
+    "requests": 50,
+    "retries": 3,
+    "rate_limited": 3,
+    "strict_fallbacks": 2,
+    "strict_refusals": [
+      "MDecision: {\"error\":{\"message\":\"Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generation' for more details. Error: jsonschema: '/proposed_actions/1/basis' does not val",
+      "MSingle: {\"error\":{\"message\":\"Generated JSON does not match the expected schema. Please adjust your prompt. See 'failed_generation' for more details. Error: jsonschema: '/claims/2/kind' does not validate with "
+    ],
+    "paced_wait_s": 781.3,
+    "day_tokens_used": 72049,
+    "day_requests": 50
+  },
+  "disclaimer": "Live-model run with `openai/gpt-oss-120b` via groq. Applies to this exact model ID and prompt version prompts-v1 only. Small synthetic set.",
+  "scope_note": "Small synthetic set; raw counts shown with Wilson 95% intervals. Not a production accuracy claim."
+}

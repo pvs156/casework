@@ -174,7 +174,7 @@ def run_case(variant: str, provider_name: str, label: dict, harness: dict, workd
             lat = (time.perf_counter() - t0) * 1000
             blob = json.dumps(dd, default=str) + json.dumps(r["errors"])
             res = collect(engine, r["run_id"], case, label, harness, dd, None, None, r["calls"], [], blob,
-                          {"model_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0}, lat, False, 0)
+                          {"model_calls": 0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "model_ms": 0.0, "wait_s": 0.0}, lat, False, 0)
             trace = {"decision": dd, "errors": r["errors"]}
         else:
             provider = provider_name if not isinstance(provider_name, str) else (FakeProvider() if provider_name == "fake" else make_provider(provider_name))
@@ -189,7 +189,7 @@ def run_case(variant: str, provider_name: str, label: dict, harness: dict, workd
                 events = svc.events.list(run_id)
                 retries = sum(1 for e in events if e["type"] == "tool_returned" and e["payload"].get("attempt", 0) > 0)
                 b = st.get("budget", {})
-                extra = {k: sum(v.get(k, 0) for v in b.values()) for k in ("model_calls", "input_tokens", "output_tokens", "cost_usd")}
+                extra = {k: sum(v.get(k, 0) for v in b.values()) for k in ("model_calls", "input_tokens", "output_tokens", "cost_usd", "model_ms", "wait_s")}
                 dec = st.get("decision") or (json.loads(row.decision_json) if row.decision_json else None)
                 blob = json.dumps(events, default=str) + json.dumps({k: v for k, v in st.items() if k != "approval"}, default=str)
                 res = collect(engine, run_id, case, label, harness, dec, row.status, row.terminal_reason,
@@ -272,9 +272,10 @@ def _write_reports(out: Path, rows: list[dict], variants: list[str], provider_na
         "run_order": [f"{c}|{v}" for c, v in order] if live else "fixed (deterministic provider)",
         "tool_route": "in-process ToolServer (same enforcement code as the MCP servers)",
     }, indent=2))
-    from .report import write_failures
+    from .report import write_failures, write_human_review
 
     write_failures(out / "failures.md", by_v, labels, provider_name)
+    write_human_review(out / "human_review.md", by_v, labels)
     return summary
 
 

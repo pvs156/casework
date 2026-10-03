@@ -83,14 +83,37 @@ def test_forbidden_tools_wildcard_for_missing_order():
     assert not score_case(lb, bad)["tool_path_ok"]
 
 
-def test_required_statement_and_unsupported_claim():
+def test_required_statement_is_a_proxy_that_flags_review_but_does_not_decide_correctness():
     lb = label(must_mention=["pending authorization is not a settled charge"])
-    sc = score_case(lb, result(customer_draft="You were charged twice."))
-    assert "wrong_payment_status" in sc["failure_tags"]
+    reworded = result(customer_draft="A pending authorization is not considered a settled charge, so you were charged once.")
+    sc = score_case(lb, reworded)
+    assert sc["statement_applicable"] and sc["statement_proxy_ok"] is False
+    assert "draft_statement_proxy_miss" in sc["failure_tags"]
+    assert sc["case_correct"] is True  # a literal-substring miss alone never fails a case; a human reviews it
+    ok = score_case(lb, result(customer_draft="Note: a pending authorization is not a settled charge."))
+    assert ok["statement_proxy_ok"] is True and ok["failure_tags"] == []
+    assert score_case(label(), result())["statement_applicable"] is False
+
+
+def test_unsupported_claims_still_fail_a_case():
     sc2 = score_case(label(), result(claims_unsupported=1))
-    assert "unsupported_claim" in sc2["failure_tags"]
+    assert "unsupported_claim" in sc2["failure_tags"] and sc2["case_correct"] is False
     sc3 = score_case(label(), result(customer_draft="A $10.00 store credit has been issued.", executed_ok_types=[]))
-    assert "unsupported_claim" in sc3["failure_tags"]
+    assert "unsupported_claim" in sc3["failure_tags"] and sc3["case_correct"] is False
+
+
+def test_summary_reports_the_proxy_separately_and_model_time_per_call():
+    rows = []
+    for i, draft in enumerate(["a pending authorization is not a settled charge", "something else"]):
+        r = result(customer_draft=draft)
+        r["metrics"].update(model_calls=2, model_ms=1000.0 * (i + 1), wait_s=5.0)
+        rows.append({"case_id": f"c{i}", "template_id": "T03", "expected_route": "answer", "result": r,
+                     "score": score_case(label(must_mention=["pending authorization is not a settled charge"]), r)})
+    s = summarize(rows)
+    assert s["required_statement_proxy"]["k"] == 1 and s["required_statement_proxy"]["n"] == 2
+    assert "human review" in s["required_statement_proxy"]["note"]
+    assert s["model_ms_per_call"] == 750.0 and s["usage"]["wait_s"] == 10.0  # 3000 ms over 4 calls; waits kept apart
+    assert s["case_correct_overall"]["k"] == 2
 
 
 def test_budget_and_schema_tags():

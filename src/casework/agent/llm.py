@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 import re
+import threading
+import time
 from typing import Any, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, ValidationError
@@ -162,6 +164,7 @@ class JsonLLMProvider:
 
     name = "llm"
     model = "unknown"
+    _tl = threading.local()  # per-thread: model-only milliseconds reported by `_complete`
 
     def _complete(self, system: str, user: str, schema_name: str, schema: dict) -> tuple[str, int, int]:
         raise NotImplementedError
@@ -171,15 +174,23 @@ class JsonLLMProvider:
 
     def _call(self, role: str, instructions: str, payload: dict, model_cls: type[T]) -> tuple[T, Usage]:
         user = f"ROLE: {role}\n{instructions}\n\n<data>\n{json.dumps(payload, default=str)}\n</data>"
+        self._tl.model_ms = None
+        t0 = time.perf_counter()
         text, tin, tout = self._complete(SYSTEM_COMMON, user, model_cls.__name__, strict_schema(model_cls))
+        total_ms = (time.perf_counter() - t0) * 1000
+        model_ms = self._tl.model_ms if self._tl.model_ms is not None else total_ms
         m = re.search(r"\{.*\}", text, re.S)
         if not m:
             raise ProviderError(f"{role}: no JSON object in model output")
         try:
             out = model_cls.model_validate_json(m.group(0))
         except ValidationError as e:
-            raise ProviderError(f"{role}: model output failed schema validation: {e.error_count()} error(s)") from e
-        return out, Usage(input_tokens=tin, output_tokens=tout, model=self.model, cost_usd=round(self._cost(tin, tout), 6))
+            first = e.errors()[0]
+            where = ".".join(str(x) for x in first["loc"])
+            raise ProviderError(f"{role}: model output failed schema validation: {e.error_count()} error(s), first at "
+                                f"`{where}` ({first['type']})") from e
+        return out, Usage(input_tokens=tin, output_tokens=tout, model=self.model, cost_usd=round(self._cost(tin, tout), 6),
+                          latency_ms=round(model_ms, 1), wait_ms=round(max(0.0, total_ms - model_ms), 1))
 
     # ------------------------------------------------------------------ roles
     def triage(self, case_text: str, order_id: str | None) -> tuple[TriageOut, Usage]:

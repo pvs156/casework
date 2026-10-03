@@ -94,6 +94,7 @@ class NodeBudget:
         prior = dict((state.get("budget") or {}).get(node, {}))
         self.own = {"model_calls": prior.get("model_calls", 0), "tool_calls": prior.get("tool_calls", 0),
                     "cost_usd": prior.get("cost_usd", 0.0), "elapsed_s": prior.get("elapsed_s", 0.0),
+                    "model_ms": prior.get("model_ms", 0.0), "wait_s": prior.get("wait_s", 0.0),
                     "input_tokens": prior.get("input_tokens", 0), "output_tokens": prior.get("output_tokens", 0)}
         self.base = {k: budget_total(state, k) - self.own[k] for k in self.own}
         self.started = time.monotonic()
@@ -103,7 +104,8 @@ class NodeBudget:
         return self.base[key] + self.own[key]
 
     def check_wall_and_spend(self) -> None:
-        elapsed = self._total("elapsed_s") + (time.monotonic() - self.started)
+        # time spent waiting on provider rate limits is a quota-compliance cost, not run time: it must not trip the budget
+        elapsed = self._total("elapsed_s") + (time.monotonic() - self.started) - self._total("wait_s")
         if elapsed > self.deps.limits.max_wall_seconds:
             raise BudgetExhausted("wall_time")
         if self._total("cost_usd") > self.deps.limits.max_spend_usd:
@@ -119,6 +121,8 @@ class NodeBudget:
         self.own["cost_usd"] += usage.cost_usd
         self.own["input_tokens"] += usage.input_tokens
         self.own["output_tokens"] += usage.output_tokens
+        self.own["model_ms"] += usage.latency_ms
+        self.own["wait_s"] += usage.wait_ms / 1000
 
     def before_tool(self) -> None:
         self.check_wall_and_spend()

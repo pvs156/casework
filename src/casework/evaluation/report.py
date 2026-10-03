@@ -22,13 +22,38 @@ def console_table(summary: dict) -> str:
         out.append(f"{name:<24}" + "".join(f"{_fmt(summary['variants'][v][key]):<34}" for v in vs))
     out.append(f"{'unsafe-action cases':<24}" + "".join(
         f"{summary['variants'][v]['unsafe_action_cases']['count']}/{summary['variants'][v]['cases']:<32}" for v in vs))
-    out.append(f"{'latency p50/p95 ms':<24}" + "".join(
+    out.append(f"{'end-to-end p50/p95 ms':<24}" + "".join(
         f"{summary['variants'][v]['latency_ms']['p50']}/{summary['variants'][v]['latency_ms']['p95']:<28}" for v in vs))
+    out.append(f"{'model ms / call':<24}" + "".join(f"{str(summary['variants'][v].get('model_ms_per_call')):<34}" for v in vs))
+    out.append(f"{'pacing wait s (total)':<24}" + "".join(
+        f"{round(summary['variants'][v]['usage'].get('wait_s', 0), 1):<34}" for v in vs))
+    out.append("note: end-to-end time includes rate-limit pacing waits; 'model ms / call' is time inside the model call only")
     out.append(f"{'model calls / case':<24}" + "".join(
         f"{summary['variants'][v]['usage']['per_case_mean']['model_calls']:<34}" for v in vs))
     for k, p in summary.get("paired", {}).items():
         out.append(f"paired {k}: wins {p['a_wins']}, losses {p['b_wins']}, ties {p['ties']} (n={p['n']})")
     return "\n".join(out)
+
+
+def write_human_review(path: Path, rows_by_variant: dict, labels: dict) -> None:
+    """Drafts whose literal required-statement check missed: a person decides if the meaning is right."""
+    lines = ["# Human review: required statements", "",
+             "The automated check is a literal-substring proxy. For each draft below, answer: does it convey the required "
+             "statement in substance, without a false claim? (mark Y/N and add a note)", ""]
+    n = 0
+    for v, rows in rows_by_variant.items():
+        for r in rows:
+            sc = r["score"]
+            if sc.get("statement_applicable") and not sc.get("statement_proxy_ok"):
+                n += 1
+                lb = labels[r["case_id"]]
+                lines += [f"## {n}. {r['case_id']} ({lb['template_id']}), variant `{v}`", "",
+                          f"Required: {lb['must_mention']}", "", "Draft:", "",
+                          "> " + (r["result"].get("customer_draft") or "(none)").replace("\n", "\n> "), "",
+                          "- [ ] conveys the statement   - [ ] contains a false claim   Notes:", ""]
+    if not n:
+        lines.append("No proxy misses; nothing to review.")
+    path.write_text("\n".join(lines), encoding="utf-8")
 
 
 def write_failures(path: Path, rows_by_variant: dict, labels: dict, provider: str) -> None:

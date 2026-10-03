@@ -135,3 +135,5 @@ class Usage(BaseModel):
     output_tokens: int = 0
     model: str = "fake"
     cost_usd: float = 0.0
+    latency_ms: float = 0.0  # time inside the model call(s), excluding pacing and backoff waits
+    wait_ms: float = 0.0  # time spent waiting for rate limits / retries (a quota-compliance cost, not model time)

@@ -90,12 +90,13 @@ class GroqProvider(JsonLLMProvider):
         self.max_retries, self.sleep = max_retries, sleep
         self.reasoning_effort, self.strict = reasoning_effort, strict
         self.exhausted = False
-        self.stats = {"requests": 0, "retries": 0, "rate_limited": 0, "strict_fallbacks": 0}
+        self.max_tokens = 4000  # gpt-oss reasoning tokens count against this; too small truncates the JSON
+        self.stats: dict = {"requests": 0, "retries": 0, "rate_limited": 0, "strict_fallbacks": 0, "strict_refusals": []}
 
     # -------------------------------------------------------------- request
     def _body(self, system: str, user: str, schema_name: str, schema: dict, strict: bool, effort: bool) -> dict:
         body: dict[str, Any] = {
-            "model": self.model, "temperature": 0, "seed": 7, "max_completion_tokens": 2500,
+            "model": self.model, "temperature": 0, "seed": 7, "max_completion_tokens": self.max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "response_format": {"type": "json_schema", "json_schema": {"name": schema_name, "strict": strict, "schema": schema}},
         }
@@ -109,6 +110,8 @@ class GroqProvider(JsonLLMProvider):
         est = int((len(system) + len(user) + len(str(schema))) / 3.2) + 1200  # prompt estimate + room for output/reasoning
         strict, effort = self.strict, True
         attempt = 0
+        model_s = 0.0
+        self._tl.model_ms = 0.0
         while True:
             try:
                 ticket = self.pacer.acquire(est)
@@ -116,9 +119,12 @@ class GroqProvider(JsonLLMProvider):
                 self.exhausted = True
                 raise
             self.stats["requests"] += 1
+            t_req = time.perf_counter()
             try:
                 res = self.client.post("/chat/completions", json=self._body(system, user, schema_name, schema, strict, effort),
                                        headers={"Authorization": f"Bearer {self._key}"})
+                model_s += time.perf_counter() - t_req
+                self._tl.model_ms = model_s * 1000
             except httpx.HTTPError as e:
                 self.pacer.settle(ticket, 0)
                 attempt += 1
@@ -133,9 +139,16 @@ class GroqProvider(JsonLLMProvider):
                 tin, tout = usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
                 self.pacer.settle(ticket, tin + tout)
                 try:
-                    text = data["choices"][0]["message"]["content"] or ""
+                    choice = data["choices"][0]
+                    text = choice["message"]["content"] or ""
                 except (KeyError, IndexError):
                     raise ProviderError("groq: response had no message content") from None
+                if choice.get("finish_reason") == "length":
+                    if self.max_tokens < 8000:  # truncated: reasoning used the budget. Retry once with more room.
+                        self.stats["truncations"] = self.stats.get("truncations", 0) + 1
+                        self.max_tokens = min(8000, self.max_tokens * 2)
+                        continue
+                    raise ProviderError(f"groq: output truncated at {self.max_tokens} completion tokens")
                 return text, tin, tout
             self.pacer.settle(ticket, 0)
             if res.status_code == 429:
@@ -163,6 +176,7 @@ class GroqProvider(JsonLLMProvider):
                 elif strict:
                     strict = False
                     self.stats["strict_fallbacks"] += 1
+                    self.stats["strict_refusals"].append(f"{schema_name}: {res.text[:200]}")
                 else:
                     effort = False
                 continue

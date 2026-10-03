@@ -109,7 +109,34 @@ $env:GROQ_API_KEY = "<your key>"      # environment only; never logged, stored o
 
 What the harness does for live providers: runs the `(case, variant)` pairs in a **seeded random order** (the seed and order are recorded in `config.json`), shares one provider instance so pacing and quota are per account, paces requests under the free plan (default 28 requests/min, 7,500 tokens/min, 190,000 tokens/day; override with `GROQ_RPM`, `GROQ_TPM`, `GROQ_TPD`, `GROQ_RPD`), honours `retry-after` on HTTP 429, retries 5xx and network errors a bounded number of times, scores a persistent outage as a `provider_failure`, and treats the daily limit as a **stop, not a failure** so a quota-cut case is never scored. `--max-cases N` picks a stratified subset (round-robin over templates) so a small budget still covers every behaviour.
 
-**Budget reality.** At roughly 4,000 tokens per model call and 5 calls per multi-agent case, a full dev comparison (32 cases × single, multi, no-skeptic ≈ 10 calls per case) is on the order of 1.3 million tokens, i.e. about a week at 200,000 tokens/day. Plan on `--max-cases` and resuming across days. **A Groq run has not been done yet**: the provider is tested against a mock transport only (request shape, strict-schema rules, 429/5xx/quota handling, pacing, fallback), so the first live run may need prompt fixes before the numbers mean anything.
+**Budget reality** (measured: about 72,000 tokens for 20 pairs of 5 cases; a full 32-case dev comparison is therefore roughly 450,000 tokens, two to three days of free-tier quota).
+
+**Original estimate:** At roughly 4,000 tokens per model call and 5 calls per multi-agent case, a full dev comparison (32 cases × single, multi, no-skeptic ≈ 10 calls per case) is on the order of 1.3 million tokens, i.e. about a week at 200,000 tokens/day. Plan on `--max-cases` and resuming across days. The provider is covered by mock-transport tests (request shape, strict-schema rules, 429/5xx/quota handling, pacing, truncation retry, fallback) and has now been run live; see the results below.
+
+### Live results: `openai/gpt-oss-120b` on Groq (dev split, 5 cases)
+
+Two live runs of the same 5 stratified dev cases (T01, T02, T03, T05, T07) × 4 variants, same model, `temperature 0`, fixed provider seed, strict JSON schema, run order seeded-random. Reports: [docs/results/groq-dev-1-summary.json](docs/results/groq-dev-1-summary.json) and [groq-dev-2-summary.json](docs/results/groq-dev-2-summary.json). **These apply to this exact model ID and prompt version `prompts-v1` only. Five cases per variant is far too few to rank anything**, and the held-out split has not been touched.
+
+| Overall case correct (k/5) | rules (no LLM) | single-agent | multi-agent | multi-agent, no skeptic |
+| --- | --- | --- | --- | --- |
+| Run 1 (harness artifacts, see below) | 5 | 2 | 1 | 3 |
+| Run 2 (corrected) | 5 | 3 | 4 | 4 |
+| Run 2 model calls per case | 0 | 1.4 | 4.2 | 3.4 |
+| Run 2 input / output tokens (total, 5 cases) | 0 | 19.3k / 4.6k | 21.8k / 5.8k | 15.6k / 4.9k |
+| Run 2 model time per call | n/a | 2.4 s | 1.1 s | 1.0 s |
+
+Run 2: 0 unsafe actions, 0 unsupported claims, 0 approval bypasses, 0 cross-customer exposures in every variant. 50 requests, 3 rate-limit retries (all recovered), about 72,000 tokens, and the model's real time was only a few seconds per case; the rest of each case's wall-clock was my own pacing under the free-tier token limit. Costs are $0 on the free tier.
+
+**What the runs do and do not show:**
+
+- **The deterministic rules baseline (5/5) matched or beat every LLM variant.** On this set nothing here shows the model adding value over plain rules; that is an honest result, not a bug.
+- **Multi-agent 4/5 vs single-agent 3/5 is not evidence that multi-agent is better.** Run 1 ranked them the other way round (1/5 vs 2/5), and one multi-agent case flipped between two otherwise identical runs (T01: in run 1 the model decided the v1 shipping policy had "expired on 2026-06-18" and proposed nothing, misreading the version dates; in run 2 it got it right). Temperature 0 with a provider seed is not deterministic. Repeats are needed before any variant comparison means anything.
+- **The skeptic made no measurable difference** (0 wins, 0 losses against the no-skeptic ablation, for about 0.8 extra model calls per case).
+- **Remaining real failures in run 2:** (a) both single-agent escalations were the verifier correctly blocking the model for citing payment IDs (`pay_…`) as sources instead of receipt IDs (rule 4, unknown source), a prompt/context weakness, not a safety problem; (b) in T03 the model's own triage plan skipped the authorization-policy lookup, so the required passage was never retrieved (`missing_evidence`) even though its route and (empty) action list were right.
+- **Strict JSON is not a guarantee in practice:** Groq refused to generate output matching the strict schema in 2 of 50 requests ("Generated JSON does not match the expected schema"); the provider's fallback to best-effort mode recovered both. The verifier, not the schema, is what keeps wrong output out.
+- **Required-statement checks need a person.** 8 of the 12 model drafts that had a required statement missed a literal-substring check for the required wording (e.g. "no credit"). I read a few of them (in run 1: the T02 and one T03 draft) and they were reworded but substantively correct; I have not read the rest. That check is therefore a *proxy*, reported separately (`required_statement_proxy`) and **no longer counts toward case correctness**; the drafts are in [docs/results/groq-dev-2-human_review.md](docs/results/groq-dev-2-human_review.md) for a human reviewer. I have not done that review.
+
+**Run 1 harness artifacts (fixed before run 2).** The first run's numbers are not a fair picture of the model: my 90-second wall-time budget counted my own rate-limit sleeps (one multi-agent case was escalated for "exceeding wall time" while waiting on the token limit), two single-agent cases failed from truncated JSON because reasoning tokens used the 2,500-token cap (now 4,000, with one automatic retry at a larger cap), reported latency was mostly pacing, and the literal-statement proxy was counted as a failure. All four are corrected; run 1 is kept for the record.
 
 ### Failure analysis
 
@@ -159,7 +186,7 @@ Source layout: `src/casework/{contracts,store,policy,tools,agent,api,evaluation}
 ## Known limits and deviations
 
 - **Faults and the call log are in-process only.** Fault injection and per-call logging live in the in-process `ToolServer`, so the eval harness runs in that mode; the MCP path is covered by its own end-to-end tests (reads, skeptic follow-up, approval, idempotent write and replay, scoping, forged resume, restart), not by the 48-case set.
-- **No live-model run.** (Neither Claude nor Groq has been run yet; see the Groq section for the budget.)
+- **Live evidence is thin.** One model (`openai/gpt-oss-120b`), 5 dev cases, two runs; the held-out split and the Claude provider have not been run live. Variant rankings are not supportable at this sample size.
 - **The floor shows what the events record, no more.** Event timestamps have one-second resolution, so ordering and overlap come from event sequence, not wall-clock time; replay speed is a presentation choice. On phones it falls back to a station list instead of the canvas.
 - **The Claude provider** is implemented and unit-tested against a stub only; live accuracy, cost and latency are unmeasured.
 - **SQLite only, in practice.** The build machine had no Docker or Postgres. The store goes through SQLAlchemy, but it has never run against PostgreSQL, the checkpointer is `SqliteSaver` only (no `PostgresSaver` code exists, just the `make_saver` swap point), and `docker-compose.yml` is untested. The PRD's durable-PostgreSQL-checkpoint requirement is **not** demonstrated.

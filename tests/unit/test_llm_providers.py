@@ -206,3 +206,73 @@ def test_pacer_raises_quota_exhausted_for_daily_limits_and_unavoidable_oversize(
     p3 = Pacer(rpm=28, tpm=7500, tpd=1_000_000, rpd=950, clock=f.clock, sleep=f.sleep)
     with pytest.raises(ProviderUnavailable):
         p3.acquire(9000)  # can never fit the per-minute limit: fail loudly instead of waiting forever
+
+
+# ----------------------------------------------------------------------------- latency split, truncation, diagnostics
+def test_usage_separates_model_time_from_waiting():
+    def handler(req):
+        return completion()
+
+    prov, fake = make(handler)
+    # a pre-filled window forces the pacer to wait before the request is allowed to go out
+    prov.pacer.window.append((fake.t, 7000))
+    out, usage = prov.triage("late", "ord_1")
+    assert usage.latency_ms >= 0 and usage.wait_ms >= 0
+    assert prov.pacer.waited >= 59  # it did wait for the window, and that wait is accounted for elsewhere, not as model time
+
+
+def test_wall_time_budget_does_not_count_provider_waits():
+    from casework.agent.runtime import NodeBudget
+    from casework.config import Limits
+    from casework.contracts.models import Usage
+
+    class D:
+        limits = Limits(max_wall_seconds=90)
+
+    nb = NodeBudget(D(), {"budget": {"other": {"elapsed_s": 80.0, "wait_s": 0.0}}}, "node")
+    nb.own["elapsed_s"] = 30.0  # 110 s of wall clock in total ...
+    from casework.agent.runtime import BudgetExhausted
+
+    with pytest.raises(BudgetExhausted):
+        nb.check_wall_and_spend()
+    nb.after_model(Usage(latency_ms=2000, wait_ms=45000))  # ... but 45 s of it was pacing: 65 s of real run time
+    nb.check_wall_and_spend()
+    assert nb.own["model_ms"] == 2000 and nb.own["wait_s"] == 45.0
+
+
+def test_truncated_output_is_retried_once_with_more_room_then_fails_clearly():
+    sizes = []
+
+    def handler(req):
+        sizes.append(json.loads(req.content)["max_completion_tokens"])
+        if len(sizes) == 1:
+            return httpx.Response(200, json={"choices": [{"message": {"content": '{"issues": ["late'}, "finish_reason": "length"}],
+                                             "usage": {"prompt_tokens": 300, "completion_tokens": 4000}})
+        return completion()
+
+    prov, _ = make(handler)
+    out, _ = prov.triage("late", "ord_1")
+    assert sizes == [4000, 8000] and prov.stats["truncations"] == 1 and out.issues[0].value == "late_delivery"
+    always, _ = make(lambda r: httpx.Response(200, json={"choices": [{"message": {"content": "{"}, "finish_reason": "length"}],
+                                                         "usage": {"prompt_tokens": 1, "completion_tokens": 1}}))
+    with pytest.raises(ProviderError) as e:
+        always.triage("late", "ord_1")
+    assert "truncated" in str(e.value)
+
+
+def test_schema_failure_messages_name_the_field_but_never_echo_model_text():
+    prov, _ = make(lambda r: completion(json.dumps({"issues": ["SECRET-NONSENSE"], "plan": []})))
+    with pytest.raises(ProviderError) as e:
+        prov.triage("late", "ord_1")
+    msg = str(e.value)
+    assert "issues" in msg and "SECRET-NONSENSE" not in msg
+
+
+def test_strict_refusal_reason_is_recorded_for_diagnosis():
+    def handler(req):
+        strict = json.loads(req.content)["response_format"]["json_schema"]["strict"]
+        return httpx.Response(400, text="json_validate_failed: schema too complex") if strict else completion()
+
+    prov, _ = make(handler)
+    prov.triage("late", "ord_1")
+    assert prov.stats["strict_fallbacks"] == 1 and "schema too complex" in prov.stats["strict_refusals"][0]
