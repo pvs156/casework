@@ -27,7 +27,7 @@ from .scorers import ID_RE, paired, score_case, summarize
 
 REPORT_DIR = ROOT / "reports" / "eval"
 VARIANTS = ("rules", "single", "multi", "multi_no_skeptic")
-PROMPT_VERSION = "prompts-v1"
+PROMPT_VERSION = "prompts-v2"  # v2: citation rule spelled out (citable_source_ids); v1 runs are in docs/results/groq-dev-*
 DISCLAIMER_FAKE = ("OFFLINE FAKE-PROVIDER RESULT: a software-regression signal for the graph, tools, verifier and "
                    "approval flow. It is NOT live-model decision accuracy.")
 

@@ -276,3 +276,28 @@ def test_strict_refusal_reason_is_recorded_for_diagnosis():
     prov, _ = make(handler)
     prov.triage("late", "ord_1")
     assert prov.stats["strict_fallbacks"] == 1 and "schema too complex" in prov.stats["strict_refusals"][0]
+
+
+# ----------------------------------------------------------------------------- prompts-v2: spell out what may be cited
+def test_citable_ids_are_receipts_and_applicable_passages_never_business_ids():
+    from casework.agent.llm import SYSTEM_COMMON, citable_ids
+
+    facts = {"order": {"order_id": "ord_1", "receipt_id": "rcpt_o"}, "payments_receipt_id": "rcpt_p", "shipments_receipt_id": "rcpt_s",
+             "tickets_receipt_id": "rcpt_t", "policy_receipts": {"shipping_credit": "rcpt_pol"},
+             "payments": [{"payment_id": "pay_1"}],
+             "policy_applicable": {"shipping_credit": [{"passage_id": "pol_ship_v1_p2"}]},
+             "policy_context": [{"passage_id": "pol_ship_v2_p2", "applicability": "future"}]}
+    ids = citable_ids(facts)
+    assert ids == ["pol_ship_v1_p2", "rcpt_o", "rcpt_p", "rcpt_pol", "rcpt_s", "rcpt_t"]
+    assert not any(i.startswith(("pay_", "ord_", "ship_", "ticket_")) for i in ids) and "pol_ship_v2_p2" not in ids
+    full = {"passage_id": "pol_ship_v1_p2", "policy_id": "pol_ship_v1", "version": 1, "section": "2", "text": "t", "rules": {},
+            "effective_from": "a", "effective_until": None}
+    facts["policy_applicable"] = {"shipping_credit": [full]}
+    facts["policy_context"] = [{"passage_id": "pol_ship_v2_p2", "policy_id": "q", "version": 2, "category": "shipping_credit", "applicability": "future"}]
+    assert compact_facts(facts)["citable_source_ids"] == ids and "business id" in SYSTEM_COMMON
+
+
+def test_prompt_version_is_bumped_so_v1_results_are_not_confused_with_v2():
+    from casework.evaluation.runner import PROMPT_VERSION
+
+    assert PROMPT_VERSION == "prompts-v2"

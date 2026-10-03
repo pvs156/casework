@@ -6,6 +6,8 @@ Casework is a multi-agent customer-operations desk for a **fictional** online st
 
 Everything is synthetic and local: no real merchant, payment processor, email provider, or personal data.
 
+**Start here:** the [case study](docs/CASE_STUDY.md) (one trace, results with caveats, failures, limits), then [`/replay`](apps/web/public/replays/maya-run.json) for a guided walkthrough of a recorded run.
+
 ## What it demonstrates
 
 - **Orchestration:** Python + LangGraph with typed state, parallel reads, a conditional skeptic, bounded retries/budgets, durable checkpoints and `interrupt()`-based approval.
@@ -30,7 +32,7 @@ Each case has a **Floor** tab: Triage, Investigator, Policy researcher, Skeptic,
 - **parallel work is shown only when the recorded events overlap** (the investigator and policy researcher in the Maya recording do; the skeptic and the decision desk do not);
 - clicking a station shows its real tool calls (request, reason, duration, receipt), claims, objections, usage and raw events.
 
-Live mode follows a running case; **Replay** plays any finished run back at a fixed pace (not real time; real durations are shown in the panel). **`/replay`** needs no backend and no sign-in: it plays a bundled recording of a real Maya run ([`apps/web/public/replays/maya-run.json`](apps/web/public/replays/maya-run.json)), labelled as a replay by the rule-based provider on synthetic data. Re-record it with `python scripts/export_replay.py`. The sprites are original SVG pixel art; no third-party art or code is used. The design was inspired by AgentGUI (inspectable agents), Pixel Agents (restrained animation) and Agent Flow (tool-call paths), but is not a fork of any of them.
+Live mode follows a running case; **Replay** plays any finished run back at a fixed pace. On `/replay`, a **guided walkthrough** steps through Maya's case (claim, pending authorization, skeptic's challenge, verifier, lead's approval of a simulated credit), with each step tied to a real recorded event. Replay plays at a fixed pace (not real time; real durations are shown in the panel). **`/replay`** needs no backend and no sign-in: it plays a bundled recording of a real Maya run ([`apps/web/public/replays/maya-run.json`](apps/web/public/replays/maya-run.json)), labelled as a replay by the rule-based provider on synthetic data. Re-record it with `python scripts/export_replay.py`. The sprites are original SVG pixel art; no third-party art or code is used. The design was inspired by AgentGUI (inspectable agents), Pixel Agents (restrained animation) and Agent Flow (tool-call paths), but is not a fork of any of them.
 
 ## Quick start (tested on Windows 11, Python 3.13, Node 22; no Docker needed)
 
@@ -98,7 +100,7 @@ Timings are noisy local wall-clock numbers. With a real model, per-call overhead
 
 ### Running the evaluation on a free model (Groq)
 
-`CASEWORK_PROVIDER` can be `groq`: [`GroqProvider`](src/casework/agent/groq_provider.py) calls Groq's OpenAI-compatible API with **strict JSON-schema output** (every property required, closed objects, no `$ref`, flat action fields), `temperature 0`, a fixed provider seed and `reasoning_effort: low`. Results are labelled with the model's exact ID (default `openai/gpt-oss-120b`; override with `CASEWORK_GROQ_MODEL`). Strict JSON guarantees *shape* only: the deterministic verifier still checks every id, amount, citation and policy rule.
+`CASEWORK_PROVIDER` can be `groq`: [`GroqProvider`](src/casework/agent/groq_provider.py) calls Groq's OpenAI-compatible API with **strict JSON-schema output** (every property required, closed objects, no `$ref`, flat action fields), `temperature 0`, a fixed provider seed and `reasoning_effort: low`. Results are labelled with the model's exact ID and prompt version (now `prompts-v2`; the Groq numbers below are `prompts-v1`) (default `openai/gpt-oss-120b`; override with `CASEWORK_GROQ_MODEL`). Strict JSON guarantees *shape* only: the deterministic verifier still checks every id, amount, citation and policy rule.
 
 ```powershell
 $env:GROQ_API_KEY = "<your key>"      # environment only; never logged, stored or written to reports

@@ -11,4 +11,6 @@ Setup: see the README quick start (`seed-demo`, `serve`, `npm run dev`). Open ht
 7. **Action 2 of 2.** The message was regenerated to say the credit **has been issued** (with the reference), because that is now true. Reject it with a comment.
 8. **Refresh.** Final status completed; audit shows one credit receipt and one rejected message; no message was sent. Download the redacted trace.
 
+Prefer a guided version? Open `/replay` and press **Start the walkthrough**: ten steps over a recorded run, each tied to a real event, no backend needed.
+
 Try also: `case_jordan_001` (no order ID) shows the clarification state and makes zero tool calls. Edit the message before approving to see that an edit creates a new action needing its own approval.
