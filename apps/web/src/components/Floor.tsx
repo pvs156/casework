@@ -7,8 +7,8 @@ import { SPEEDS, useReplay } from "@/lib/useReplay";
 import {
   STATE_LABEL, deriveFloor, parallelWith, visibleStations, type FloorModel, type StationId, type StationMeta, type StationState, type StationView,
 } from "@/lib/floor";
-import { deriveCaseForm } from "@/lib/caseForm";
-import { CaseForm } from "./CaseForm";
+import { deriveCaseRecord } from "@/lib/caseRecord";
+import { CaseTable, type LampId } from "./CaseTable";
 import { LazyJson } from "./LazyJson";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -76,7 +76,7 @@ export function Floor({ model, run, events, cursor, selected, onSelect, live }: 
             selected={selected === m.id} onSelect={() => onSelect(m.id)} parallel={parallelIds.has(m.id)} />
         ))}
       </div>
-      <p className="small muted">Bars show who was working. Squares are tool calls, circles are findings and diamonds are rulings. Red marks the skeptic’s challenge and its answer.</p>
+      <p className="small muted">Bars show who was working. Squares are tool calls, circles are findings and diamonds are rulings. Rings mark the skeptic’s challenge and its answer.</p>
     </section>
   );
 }
@@ -139,7 +139,7 @@ export function FloorWorkspace({ events, run, mode, label, tour, intro, note }: 
   const visible = useMemo(() => (mode === "replay" ? events.slice(0, replay.cursor) : events), [events, mode, replay.cursor]);
   const model = useMemo(() => deriveFloor(visible, run), [visible, run]);
   const guided = mode === "replay" && !!tour && tour.length > 0;
-  const form = useMemo(() => (guided ? deriveCaseForm(visible, run) : null), [guided, visible, run]);
+  const record = useMemo(() => (guided ? deriveCaseRecord(visible, run) : null), [guided, visible, run]);
   const [step, setStep] = useState<number | null>(null);
   const story = useRef<HTMLElement>(null);
   const shown = useRef(step);
@@ -158,6 +158,11 @@ export function FloorWorkspace({ events, run, mode, label, tour, intro, note }: 
     replay.seek(s.cursor);
     setSelected(s.station);
   };
+  const station = step === null ? null : tour![step].station;
+  const lit = (["triage", "investigator", "policy", "skeptic", "verifier"] as LampId[]).filter((id) => model.stations[id].state === "active" || station === id);
+  // The lead's hand rests by the action it was last asked about, and leaves once the run is over.
+  const asked = record?.actions.filter((a) => a.state !== "blank" && a.state !== "checked") ?? [];
+  const hand = !asked.length || model.finished ? null : asked[asked.length - 1].text ? "letter" : "credit";
   return (
     <div className="floor-workspace">
       {guided && (
@@ -184,9 +189,9 @@ export function FloorWorkspace({ events, run, mode, label, tour, intro, note }: 
                 </>
               )}
             </section>
-            {form && <CaseForm form={form} station={step === null ? null : tour![step].station} />}
-            {note}
+            {record && <CaseTable record={record} lit={lit} hand={hand} onPick={(id) => goTo(Math.max(0, tour!.findIndex((t) => t.station === id)))} />}
           </div>
+          <div className="table-edge"><div className="wrap">{note}</div></div>
         </div>
       )}
       <div className={guided ? "wrap run-sheet" : "run-sheet"}>

@@ -2,14 +2,14 @@ import type { EventEnvelope, Run } from "./api";
 import { formatMoney, lateDays } from "./format";
 
 /**
- * The paper form beside the walkthrough. The order, the payments and the policy wording come from the run's own
- * receipts and passages; whether a part is filled in depends only on the events that have been replayed so far.
+ * What lies on the table beside the walkthrough. The order, the payments and the policy wording come from the run's own
+ * receipts and passages; whether a part is known depends only on the events that have been replayed so far.
  */
 export type ActionState = "blank" | "checked" | "waiting" | "approve" | "reject" | "revise";
 export interface FormPayment { id: string; date: string; amount: string; finding: "settled" | "hold" | null }
 export interface FormPolicy { version: number; threshold: number; credit: string; applies: boolean; from: string; until: string | null }
 export interface FormAction { type: string; amount: string | null; text: string | null; basis: string; state: ActionState; comment: string; executed: boolean }
-export interface CaseFormModel {
+export interface CaseRecord {
   orderId: string; items: string; placed: string; promised: string; delivered: string;
   daysLate: number | null;
   payments: FormPayment[];
@@ -22,7 +22,7 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 /** "2026-06-10T..." to "10 June", always the UTC calendar date. */
 export const plainDate = (iso: string): string => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 
-export function deriveCaseForm(events: EventEnvelope[], run: Run | null): CaseFormModel | null {
+export function deriveCaseRecord(events: EventEnvelope[], run: Run | null): CaseRecord | null {
   const receipt = (tool: string) => run?.receipts.find((r) => r.tool === tool)?.response;
   const order = receipt("get_order"), paid = receipt("list_payments");
   if (!run || !order || !paid) return null;

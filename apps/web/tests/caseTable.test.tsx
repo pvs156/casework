@@ -2,18 +2,18 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import maya from "../public/replays/maya-run.json";
-import { CaseForm } from "@/components/CaseForm";
+import { CaseTable } from "@/components/CaseTable";
 import { FloorWorkspace } from "@/components/Floor";
 import type { EventEnvelope, Run } from "@/lib/api";
-import { deriveCaseForm } from "@/lib/caseForm";
+import { deriveCaseRecord } from "@/lib/caseRecord";
 import { buildTour } from "@/lib/tour";
 
 const events = maya.events as unknown as EventEnvelope[];
 const run = maya.run as unknown as Run;
 const tour = buildTour(events);
-const at = (step: number) => deriveCaseForm(events.slice(0, tour[step].cursor), run)!;
+const at = (step: number) => deriveCaseRecord(events.slice(0, tour[step].cursor), run)!;
 
-describe("the case form is filled in only by recorded events", () => {
+describe("the case record is filled in only by recorded events", () => {
   it("starts with two equal payments and nothing decided about them", () => {
     const f = at(0);
     expect(f.payments.map((p) => p.amount)).toEqual(["$79.99", "$79.99"]);
@@ -43,25 +43,45 @@ describe("the case form is filled in only by recorded events", () => {
   });
 
   it("returns nothing when the run has no order or payment receipts", () => {
-    expect(deriveCaseForm(events, { ...run, receipts: [] })).toBeNull();
+    expect(deriveCaseRecord(events, { ...run, receipts: [] })).toBeNull();
   });
 });
 
-describe("CaseForm", () => {
-  it("says in words that an unread part is blank and that a hold is not a charge", () => {
-    const { rerender } = render(<CaseForm form={at(0)} />);
-    expect(screen.getAllByText("Not checked yet")).not.toHaveLength(0);
-    rerender(<CaseForm form={at(2)} />);
-    expect(screen.getByText("A hold, not a charge")).toBeInTheDocument();
+describe("CaseTable", () => {
+  const lit = (c: HTMLElement) => [...c.querySelectorAll('[data-lit="true"]')].map((e) => e.getAttribute("data-lamp"));
+  const words = () => within(screen.getByRole("list", { name: "What is on the table" }));
+  const seek = (n: number) => fireEvent.change(screen.getByLabelText("Replay position"), { target: { value: String(n) } });
+
+  it("puts the state of the case in words, not only in the drawing", () => {
+    render(<FloorWorkspace events={events} run={run} mode="replay" tour={tour} />);
+    expect(words().getAllByText(/not checked yet/)).toHaveLength(2);
+    seek(tour[2].cursor);
+    expect(words().getByText(/18 June.*only a hold, not a charge/)).toBeInTheDocument();
+    expect(words().queryByText(/approved/)).toBeNull();
+    seek(events.length);
+    expect(words().getByText(/\$10\.00 store credit: approved/)).toBeInTheDocument();
+    expect(words().getByText(/Message to Maya: rejected/)).toBeInTheDocument();
   });
 
-  it("follows the walkthrough", () => {
+  it("lights a lamp only while that agent is working, and both when two worked at once", () => {
+    const { container } = render(<FloorWorkspace events={events} run={run} mode="replay" tour={tour} />);
+    expect(lit(container)).toEqual([]);
+    seek(tour[2].cursor);
+    expect(lit(container).sort()).toEqual(["investigator", "policy"]);
+    seek(events.length);
+    expect(lit(container)).toEqual([]);
+  });
+
+  it("opens the matching walkthrough step when a lamp is chosen", async () => {
     render(<FloorWorkspace events={events} run={run} mode="replay" tour={tour} />);
-    const form = within(screen.getByRole("region", { name: "Maya's case form" }));
-    expect(form.queryByText("Approved")).toBeNull();
-    fireEvent.change(screen.getByLabelText("Replay position"), { target: { value: String(events.length) } });
-    expect(form.getByText("Approved")).toBeInTheDocument();
-    expect(form.getByText("Rejected")).toBeInTheDocument();
+    const table = within(screen.getByRole("region", { name: "Maya's case on the table" }));
+    await userEvent.click(table.getByRole("button", { name: "Skeptic" }));
+    expect(screen.getByText(`Step 5 of ${tour.length}`)).toBeInTheDocument();
+  });
+
+  it("draws nothing it has no record of", () => {
+    const { container } = render(<CaseTable record={at(0)} lit={[]} hand={null} onPick={() => {}} />);
+    expect(container.querySelector('[data-item="credit"]')).toHaveAttribute("data-shown", "false");
   });
 });
 

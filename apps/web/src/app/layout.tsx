@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
+import { Familjen_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
-/** One family at two widths: condensed for headings and form labels, normal for reading. */
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], display: "swap", variable: "--font-archivo" });
+const familjen = Familjen_Grotesk({ subsets: ["latin"], display: "swap", variable: "--font-familjen" });
 
 export const metadata: Metadata = {
   title: "Casework",
@@ -14,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={archivo.variable}>
+    <html lang="en" className={familjen.variable}>
       <body>
         <a href="#main" className="skip">Skip to content</a>
         <AppShell>{children}</AppShell>
