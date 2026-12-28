@@ -18,23 +18,27 @@ export default function ReplayPage() {
     fetch("/replays/maya-run.json").then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then(setRec).catch(() => setErr("The recorded run could not be loaded."));
   }, []);
-  if (err) return <p className="banner banner-bad" role="alert">{err}</p>;
-  if (!rec) return <p className="muted">Loading the recorded run…</p>;
+  if (err) return <p className="wrap banner banner-bad" role="alert">{err}</p>;
+  if (!rec) return <div className="stage stage-loading"><p className="wrap">Opening Maya’s case…</p></div>;
   return (
     <div>
-      <h1>The Casework floor</h1>
-      <p className="banner banner-info" role="note">
-        <strong>Recorded replay, not a live system.</strong> {rec.meta.note} Provider: {rec.meta.provider}. Data: {rec.meta.data}. Recorded {rec.meta.recorded_at.slice(0, 10)}.
-        {" "}Click any station to see its real tool calls, receipts and objections.
-      </p>
-      <FloorWorkspace events={rec.events} run={rec.run} mode="replay" label={rec.meta.title} tour={buildTour(rec.events)} />
-      <h2 className="gap">What it decided</h2>
-      <div className="decision-grid">
+      <FloorWorkspace events={rec.events} run={rec.run} mode="replay" tour={buildTour(rec.events)}
+        intro={<>
+          <h1>“My package was four days late and I was charged twice.”</h1>
+          <p>Maya wants a refund. AI agents read her records, challenge each other’s findings and draft an answer. No money moves and no message goes out until a person approves it.</p>
+        </>}
+        note={
+          <p className="recorded" role="note">
+            <strong>Recorded replay, not a live system.</strong> {rec.meta.note} Data: {rec.meta.data}. Recorded {rec.meta.recorded_at.slice(0, 10)}.
+          </p>
+        } />
+      <div className="wrap result">
         <DecisionView run={rec.run} events={rec.events} />
-        <aside aria-labelledby="src-h"><h2 id="src-h">Source records</h2><EvidencePanel run={rec.run} /></aside>
+        <section aria-labelledby="src-h"><h2 id="src-h">The records behind it</h2><EvidencePanel run={rec.run} /></section>
+        <p>{REPLAY_ONLY
+          ? <>To run it live on your own machine, <a href="https://github.com/pvs156/casework">get the code from GitHub</a>.</>
+          : <Link href="/">Back to the inbox</Link>}</p>
       </div>
-      <p className="small muted">Want the live version? Run the app locally (see the README) and open any case’s <em>Floor</em> tab.
-        {REPLAY_ONLY ? <a href="https://github.com/pvs156/casework">Code and README on GitHub</a> : <Link href="/">Back to the inbox</Link>}</p>
     </div>
   );
 }

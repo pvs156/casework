@@ -17,8 +17,8 @@ const tour = buildTour(events);
 describe("guided tour of the recorded Maya run", () => {
   it("finds every step in the real recording, in order", () => {
     expect(tour.map((s) => s.title)).toEqual([
-      "The customer's claim", "Triage splits the request", "The investigator finds a pending authorization",
-      "The policy researcher checks which rule applies", "The skeptic challenges the 'double charge'",
+      "The customer’s claim", "Triage splits the request", "The investigator finds a pending authorization",
+      "The policy researcher checks which rule applies", "The skeptic challenges the “double charge”",
       "The challenge is resolved by evidence", "The verifier checks the proposal in code",
       "The lead reviews the exact action", "The credit is approved and executed (simulated)", "The message is rejected",
     ]);

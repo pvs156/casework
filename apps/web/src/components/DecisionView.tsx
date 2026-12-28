@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { EventEnvelope, Run } from "@/lib/api";
+import { REPLAY_ONLY, type EventEnvelope, type Run } from "@/lib/api";
 import { ACTION_LABEL, formatMoney, reasonText } from "@/lib/format";
 import { statusLabel } from "./StatusBadge";
 
@@ -45,13 +45,13 @@ export function DecisionView({ run, events }: { run: Run; events: EventEnvelope[
   return (
     <div className="decision">
       <section className="card hero" aria-labelledby="rec">
-        <h2 id="rec">Recommendation: {headline}</h2>
+        <h2 id="rec">Recommendation: <span className="calm-caps">{headline}</span></h2>
         {needsReview && <p className="banner banner-bad" role="alert"><strong>Needs review.</strong> Failed rule{failures.length > 1 ? "s" : ""}: {failures.map((f) => `rule ${f.rule} (${f.code}): ${f.detail}`).join("; ")}</p>}
         <p className="lead-text">{d.summary || reasonText(run.terminal_reason)}</p>
         {d.verified && (
           <p>
             <span className={`badge badge-${signal === "high" ? "ok" : signal === "medium" ? "warn" : "bad"}`}>Evidence: {signal.toUpperCase()}</span>{" "}
-            · {reads.length} records checked{pol ? ` · Policy v${pol.version} applies` : ""}
+            {reads.length} records checked{pol ? `, policy version ${pol.version} applies` : ""}.
           </p>
         )}
         {d.verified && <p className="small muted">{EVIDENCE_WHY[signal]} This is a review cue, not a probability.</p>}
@@ -63,7 +63,7 @@ export function DecisionView({ run, events }: { run: Run; events: EventEnvelope[
           {(d.findings ?? []).length === 0 && <p className="muted">No supported findings.</p>}
           <ul className="plain">
             {(d.findings ?? []).map((f) => (
-              <li key={f.claim_id}>✓ {f.text} <SourceChips ids={f.source_ids ?? []} /></li>
+              <li key={f.claim_id}>{f.text} <SourceChips ids={f.source_ids ?? []} /></li>
             ))}
           </ul>
           {(d.unresolved_questions ?? []).length > 0 && (<>
@@ -76,7 +76,7 @@ export function DecisionView({ run, events }: { run: Run; events: EventEnvelope[
           {run.objections.map((o) => (
             <div key={o.objection_id} className="objection">
               <div className="small muted">Challenged claim: {claimText(run, events, o.claim_id) || o.claim_id}</div>
-              <div><strong>{o.resolved ? "✓ Resolved" : "! Unresolved"}:</strong> “{o.text}”</div>
+              <div><strong>{o.resolved ? "Resolved" : "Unresolved"}:</strong> “{o.text}”</div>
               {o.resolution && <div className="small">{o.resolution}</div>}
             </div>
           ))}
@@ -90,8 +90,8 @@ export function DecisionView({ run, events }: { run: Run; events: EventEnvelope[
           {actions.map((a, i) => (
             <li key={a.action_id || i}>
               {ACTION_LABEL[a.type] ?? a.type}
-              {a.type === "issue_credit" && <> · {formatMoney((a.payload as any).amount_cents, (a.payload as any).currency)} to order {(a.payload as any).order_id}</>}
-              {a.type === "issue_refund" && <> · {formatMoney((a.payload as any).amount_cents, (a.payload as any).currency)} to {(a.payload as any).payment_id}</>}
+              {a.type === "issue_credit" && <>, {formatMoney((a.payload as any).amount_cents, (a.payload as any).currency)} to order {(a.payload as any).order_id}</>}
+              {a.type === "issue_refund" && <>, {formatMoney((a.payload as any).amount_cents, (a.payload as any).currency)} to {(a.payload as any).payment_id}</>}
               {a.approval_required && <span className="badge badge-warn">approval required</span>}
               <div className="small muted">{a.basis}</div>
             </li>
@@ -99,7 +99,7 @@ export function DecisionView({ run, events }: { run: Run; events: EventEnvelope[
         </ol>
         <p className="small muted">Proposed actions are never shown as completed until a write receipt exists.</p>
         {run.status === "awaiting_approval" && <Link className="btn btn-primary" href={`/cases/${run.case_id}/approval`}>Review actions</Link>}{" "}
-        <Link className="btn" href={`/cases/${run.case_id}/investigation`}>See full trace</Link>
+        {!REPLAY_ONLY && <Link className="btn" href={`/cases/${run.case_id}/investigation`}>See full trace</Link>}
       </section>
 
       {(d.customer_draft || d.draft_unverified) && (
@@ -108,7 +108,7 @@ export function DecisionView({ run, events }: { run: Run; events: EventEnvelope[
           <blockquote className="draft">{d.customer_draft || d.draft_unverified}</blockquote>
         </section>
       )}
-      <p className="small muted">Run {run.run_id} · {statusLabel(run.status)} · {run.budget.model_calls} model calls, {run.budget.tool_calls} tool calls</p>
+      <p className="small muted">Run {run.run_id}, {statusLabel(run.status)}: {run.budget.model_calls} model calls, {run.budget.tool_calls} tool calls</p>
     </div>
   );
 }
