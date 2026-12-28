@@ -3,14 +3,14 @@ import type { ReactNode } from "react";
 /** Every status carries an icon AND text; colour is never the only signal. */
 const STATUS: Record<string, { icon: string; label: string; tone: string }> = {
   settled: { icon: "✓", label: "settled", tone: "ok" },
-  pending_authorization: { icon: "⏳", label: "pending authorization (not a charge)", tone: "warn" },
+  pending_authorization: { icon: "◔", label: "pending authorization (not a charge)", tone: "warn" },
   reversed: { icon: "↩", label: "reversed", tone: "muted" },
   refunded: { icon: "↺", label: "refunded", tone: "muted" },
   failed: { icon: "✕", label: "failed", tone: "bad" },
   // case / run states
   new: { icon: "○", label: "ready to investigate", tone: "muted" },
   investigating: { icon: "●", label: "investigating", tone: "info" },
-  awaiting_approval: { icon: "⏸", label: "awaiting approval", tone: "warn" },
+  awaiting_approval: { icon: "‖", label: "awaiting approval", tone: "warn" },
   completed: { icon: "✓", label: "completed", tone: "ok" },
   escalated: { icon: "▲", label: "escalated", tone: "bad" },
   needs_clarification: { icon: "?", label: "needs clarification", tone: "warn" },

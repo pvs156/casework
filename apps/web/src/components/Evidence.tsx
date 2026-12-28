@@ -69,9 +69,9 @@ function PaymentsCard({ r }: { r: Receipt }) {
       <ul className="plain">
         {r.response.payments.map((p: any) => (
           <li key={p.payment_id}>
-            <strong>{p.payment_id}</strong> · {formatMoney(p.amount_cents, p.currency)} · <StatusBadge status={p.status} />
+            <strong>{p.payment_id}</strong>, {formatMoney(p.amount_cents, p.currency)}, <StatusBadge status={p.status} />
             <div className="muted small">
-              created {dayTime(p.created_at)}{p.settled_at ? ` · settled ${day(p.settled_at)}` : ""}{p.reversed_at ? ` · reversed ${day(p.reversed_at)}` : ""}
+              created {dayTime(p.created_at)}{p.settled_at ? `, settled ${day(p.settled_at)}` : ""}{p.reversed_at ? `, reversed ${day(p.reversed_at)}` : ""}
             </div>
           </li>
         ))}
@@ -87,9 +87,9 @@ function ShipmentCard({ r }: { r: Receipt }) {
       <h3>Shipment</h3>
       {r.response.shipments.map((s: any) => (
         <div key={s.shipment_id}>
-          <div><strong>{s.shipment_id}</strong> · {s.carrier} · {s.status}</div>
+          <div><strong>{s.shipment_id}</strong>, {s.carrier}, {s.status}</div>
           <ol className="plain small">
-            {s.events.map((e: any) => <li key={e.kind + e.occurred_at}>{dayTime(e.occurred_at)} · {e.kind.replace(/_/g, " ")}</li>)}
+            {s.events.map((e: any) => <li key={e.kind + e.occurred_at}>{dayTime(e.occurred_at)}, {e.kind.replace(/_/g, " ")}</li>)}
           </ol>
         </div>
       ))}
@@ -126,7 +126,7 @@ function PassageCard({ p, used }: { p: Passage; used: boolean }) {
         {p.policy_id} §{p.section} <StatusBadge status={p.applicability} />
       </h3>
       <p className="small muted">
-        Version {p.version} · effective {day(p.effective_from)} to {p.effective_until ? day(p.effective_until) : "open"} · {p.category.replace(/_/g, " ")}
+        Version {p.version}, {p.category.replace(/_/g, " ")}, effective {day(p.effective_from)} to {p.effective_until ? day(p.effective_until) : "open"}
       </p>
       <p>{p.text}</p>
       <p className="small">{used ? "Used as support for a finding." : p.applicability === "applicable" ? "Retrieved, not cited." : "Shown as context only. It cannot support the decision."}</p>
@@ -146,7 +146,7 @@ function OtherReceipts({ run, shown }: { run: Run; shown: Set<string> }) {
       <ul className="plain small">
         {rest.map((r) => (
           <li key={r.receipt_id} id={r.receipt_id}>
-            <code>{r.receipt_id}</code> · {r.tool}
+            <code>{r.receipt_id}</code>, {r.tool}
             <LazyJson summary="response" value={r.response} />
           </li>
         ))}

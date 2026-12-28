@@ -14,7 +14,7 @@ const text = (e: EventEnvelope) => String(e.payload?.text ?? "");
 interface Spec { title: string; text: string; station: StationId | null; find: Finder | null; after?: boolean }
 
 const SPECS: Spec[] = [
-  { title: "The customer's claim", station: null, find: null,
+  { title: "The customer’s claim", station: null, find: null,
     text: "Maya says her order arrived four days late and she was charged twice, and asks for a refund and an email. Everything here is fictional, and no real money or message is ever sent." },
   { title: "Triage splits the request", station: "triage", find: (e) => e.type === "node_completed" && e.node === "triage",
     text: "Triage separates three issues (late delivery, a possible duplicate charge, a refund request) and plans which records to read. It has no tools and cannot write anything." },
@@ -23,8 +23,8 @@ const SPECS: Spec[] = [
     text: "Reading the payments, the investigator finds one settled charge and a second payment that is only a pending authorization: a temporary hold, not a second charge. Each claim cites the receipt it came from." },
   { title: "The policy researcher checks which rule applies", station: "policy",
     find: (e) => e.type === "claim_added" && e.node === "policy_research" && /governs this order/i.test(text(e)),
-    text: "Shipping policy changed on 2026-06-18, after Maya's order, so the version in force when she ordered (v1) applies. The newer version is shown only as context and cannot support the decision. The investigator and the policy researcher ran at the same time." },
-  { title: "The skeptic challenges the 'double charge'", station: "skeptic",
+    text: "Shipping policy changed on 2026-06-18, after Maya’s order, so the version in force when she ordered (v1) applies. The newer version is shown only as context and cannot support the decision. The investigator and the policy researcher ran at the same time." },
+  { title: "The skeptic challenges the “double charge”", station: "skeptic",
     find: (e) => e.type === "objection_added" && e.node === "skeptic" && !e.payload?.resolved,
     text: "Before any money is proposed, the skeptic asks whether the second payment is really a charge. It asks for one fresh read of the payments." },
   { title: "The challenge is resolved by evidence", station: "skeptic",

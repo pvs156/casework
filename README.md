@@ -25,14 +25,14 @@ Expected and observed outcome: no duplicate-charge refund; a **$10 store credit*
 
 ## The Casework floor (visual workspace)
 
-Each case has a **Floor** tab: Triage, Investigator, Policy researcher, Skeptic, the Decision desk, the Verifier gate, the human Support lead and the simulated Execute terminal, each at its own station with a Records archive and a Policy library. It is a *view of the real run*, derived from the same events that feed the timeline:
+Each case has a **Floor** tab: one lane each for Triage, Investigator, Policy researcher, Skeptic, the Decision desk, the Verifier gate, the human Support lead and the simulated Execute step, with one column per recorded event. It is a *view of the real run*, derived from the same events that feed the timeline:
 
-- a station lights up only while a recorded `node_started` has no `node_completed`; the human desk shows "waiting for a human" until the approval is recorded; the verifier gate shows "blocked" if a check failed;
-- an evidence card travels from Records or the Policy library to the Decision desk for each recorded claim;
+- a bar runs from a recorded `node_started` to its `node_completed`; the human lane shows "waiting for a human" until the approval is recorded; the verifier lane shows "blocked" if a check failed;
+- marks on a lane are its recorded tool calls, findings, rulings and challenges;
 - **parallel work is shown only when the recorded events overlap** (the investigator and policy researcher in the Maya recording do; the skeptic and the decision desk do not);
-- clicking a station shows its real tool calls (request, reason, duration, receipt), claims, objections, usage and raw events.
+- clicking a lane shows its real tool calls (request, reason, duration, receipt), claims, objections, usage and raw events.
 
-Live mode follows a running case; **Replay** plays any finished run back at a fixed pace. On `/replay`, a **guided walkthrough** steps through Maya's case (claim, pending authorization, skeptic's challenge, verifier, lead's approval of a simulated credit), with each step tied to a real recorded event. Replay plays at a fixed pace (not real time; real durations are shown in the panel). **`/replay`** needs no backend and no sign-in: it plays a bundled recording of a real Maya run ([`apps/web/public/replays/maya-run.json`](apps/web/public/replays/maya-run.json)), labelled as a replay by the rule-based provider on synthetic data. Re-record it with `python scripts/export_replay.py`. The sprites are original SVG pixel art; no third-party art or code is used. The design was inspired by AgentGUI (inspectable agents), Pixel Agents (restrained animation) and Agent Flow (tool-call paths), but is not a fork of any of them.
+Live mode follows a running case; **Replay** plays any finished run back at a fixed pace. On `/replay`, a **guided walkthrough** steps through Maya's case (claim, pending authorization, skeptic's challenge, verifier, lead's approval of a simulated credit), with each step tied to a real recorded event. Replay plays at a fixed pace (not real time; real durations are shown in the panel). **`/replay`** needs no backend and no sign-in: it plays a bundled recording of a real Maya run ([`apps/web/public/replays/maya-run.json`](apps/web/public/replays/maya-run.json)), labelled as a replay by the rule-based provider on synthetic data. Re-record it with `python scripts/export_replay.py`. Beside the walkthrough, Maya's case form fills in from the same events, laid out like a multi-part paper form: white for the records, blue for policy, pink for the challenge. The interface is original; the idea of inspectable agents was inspired by AgentGUI and Agent Flow, but this is not a fork of either.
 
 ## Quick start (tested on Windows 11, Python 3.13, Node 22; no Docker needed)
 

@@ -8,12 +8,13 @@ import { SessionProvider, useSession } from "@/lib/session";
 
 function Header() {
   const { session, switchRole } = useSession();
+  const onReplay = usePathname() === "/replay";
   return (
-    <header className="topbar">
+    <header className={onReplay ? "topbar topbar-stage" : "topbar"}>
       <Link href="/" className="brand">Casework</Link>
-      <span className="badge badge-muted" title="All people, orders and payments are fictional">Fictional data</span>
+      <span className="small" title="All people, orders and payments are fictional">Fictional data</span>
       <span className="spacer" />
-      <Link href="/replay" className="small">Watch a recorded run</Link>
+      {onReplay ? <a href="https://github.com/pvs156/casework">Code on GitHub</a> : <Link href="/replay">Watch a recorded run</Link>}
       {session && <label className="demo-role">
         <span className="small muted">Demo (not real auth): </span>
         <select
@@ -40,10 +41,11 @@ function Gate({ children }: { children: ReactNode }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const onReplay = usePathname() === "/replay"; // the replay lays out its own full-width bands
   return (
     <SessionProvider>
       <Header />
-      <main id="main" className="main">
+      <main id="main" className={onReplay ? undefined : "main"}>
         <Gate>{children}</Gate>
       </main>
     </SessionProvider>

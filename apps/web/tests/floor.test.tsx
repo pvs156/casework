@@ -179,11 +179,13 @@ describe("FloorWorkspace (replay)", () => {
     expect(screen.getByText(new RegExp(`Event 3 of ${events.length}`))).toBeInTheDocument();
   });
 
-  it("shows an evidence card travelling to the decision desk once a claim has been recorded", () => {
+  it("marks a finding on its lane only once that claim has been replayed, and marks every claim by the end", () => {
     const { container } = render(<FloorWorkspace events={events} run={run} mode="replay" />);
-    expect(container.querySelector(".flight")).toBeNull();
+    const claims = events.filter((e) => e.type === "claim_added").length;
+    expect(claims).toBeGreaterThan(0);
+    expect(container.querySelectorAll(".mark-finding.on")).toHaveLength(0);
     fireEvent.change(screen.getByLabelText("Replay position"), { target: { value: String(events.length) } });
-    expect(container.querySelector(".flight")).not.toBeNull();
+    expect(container.querySelectorAll(".mark-finding.on")).toHaveLength(claims);
   });
 
   it("live mode has no replay controls and says it follows the real run", () => {

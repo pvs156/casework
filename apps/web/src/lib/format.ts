@@ -8,7 +8,7 @@ export function formatMoney(cents: number, currency = "USD"): string {
 
 /** Dates are shown as UTC calendar dates (YYYY-MM-DD) so labels never shift with the viewer's timezone. */
 export const day = (iso?: string | null): string => (iso ? iso.slice(0, 10) : "-");
-export const dayTime = (iso?: string | null): string => (iso ? iso.replace("T", " ").replace("Z", " UTC").slice(0, 20) : "-");
+export const dayTime = (iso?: string | null): string => (iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "-");
 
 export function lateDays(promised?: string | null, delivered?: string | null): number | null {
   if (!promised || !delivered) return null;
