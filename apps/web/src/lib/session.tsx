@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { API, api, getSession, setReauth, setSession, type Role, type Session } from "./api";
+import { API, REPLAY_ONLY, api, getSession, setReauth, setSession, type Role, type Session } from "./api";
 
 interface Ctx {
   session: Session | null;
@@ -46,6 +46,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (REPLAY_ONLY) return;
     const existing = getSession();
     if (existing) {
       setSess(existing);

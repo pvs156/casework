@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { DecisionView } from "@/components/DecisionView";
 import { EvidencePanel } from "@/components/Evidence";
 import { FloorWorkspace } from "@/components/Floor";
-import type { EventEnvelope, Run } from "@/lib/api";
+import { REPLAY_ONLY, type EventEnvelope, type Run } from "@/lib/api";
 import { buildTour } from "@/lib/tour";
 
 interface Recording { meta: { title: string; recorded_at: string; provider: string; data: string; note: string }; run: Run; events: EventEnvelope[] }
@@ -33,7 +33,8 @@ export default function ReplayPage() {
         <DecisionView run={rec.run} events={rec.events} />
         <aside aria-labelledby="src-h"><h2 id="src-h">Source records</h2><EvidencePanel run={rec.run} /></aside>
       </div>
-      <p className="small muted">Want the live version? Run the app locally (see the README) and open any case’s <em>Floor</em> tab. <Link href="/">Back to the inbox</Link></p>
+      <p className="small muted">Want the live version? Run the app locally (see the README) and open any case’s <em>Floor</em> tab.
+        {REPLAY_ONLY ? <a href="https://github.com/pvs156/casework">Code and README on GitHub</a> : <Link href="/">Back to the inbox</Link>}</p>
     </div>
   );
 }
