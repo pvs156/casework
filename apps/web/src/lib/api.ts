@@ -1,5 +1,7 @@
 import type { Decision, Objection, ProposedAction } from "@/generated/types";
 
+/** Public demo build: only the recorded replay is served, so no request may go to an API. */
+export const REPLAY_ONLY = process.env.NEXT_PUBLIC_REPLAY_ONLY === "1";
 export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
 export type Role = "support_operator" | "support_lead";
