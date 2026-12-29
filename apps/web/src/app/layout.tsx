@@ -6,9 +6,16 @@ import "./globals.css";
 
 const familjen = Familjen_Grotesk({ subsets: ["latin"], display: "swap", variable: "--font-familjen" });
 
+const title = "Casework";
+const description = "A support desk run by AI agents that read the records, challenge each other, and wait for a person before any money moves.";
+
+// The share picture is app/opengraph-image.png; Next adds its tags to every page.
 export const metadata: Metadata = {
-  title: "Casework",
-  description: "A support desk run by AI agents that read the records, challenge each other, and wait for a person before any money moves.",
+  metadataBase: new URL("https://casework-theta.vercel.app"),
+  title,
+  description,
+  openGraph: { title, description, siteName: title, type: "website", url: "/replay" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
